@@ -51,7 +51,7 @@ class Capability:
     decision_gate_required: bool
     summary: str
     delegates_to: str = ""
-    """Dotted ``Application`` attribute path the MCP handler calls, e.g. ``decisions.simulate``."""
+    """Dotted Application attribute path or MCP module function called by the handler."""
 
     evidence_test_ids: tuple[str, ...] = field(default_factory=tuple)
 
@@ -171,6 +171,26 @@ _INVENTORY: tuple[Capability, ...] = (
         ),
     ),
     _tool(
+        "fit_bass_model",
+        "modeling",
+        "Fit a Bayesian Bass diffusion model on product adoption counts over time.",
+        delegates_to="forecasting.fit_bass",
+        status="stable",
+        evidence_test_ids=(
+            "tests/statistical/test_forecasting_and_prediction.py::test_real_bass_diffusion_fit_and_predict",
+        ),
+    ),
+    _tool(
+        "analyze_interrupted_time_series",
+        "modeling",
+        "Estimate Bayesian Multivariate Interrupted Time Series (MVITS) causal impact.",
+        delegates_to="forecasting.analyze_its",
+        status="stable",
+        evidence_test_ids=(
+            "tests/statistical/test_forecasting_and_prediction.py::test_real_mv_its_causal_impact",
+        ),
+    ),
+    _tool(
         "get_model_status",
         "modeling",
         "Report stored state, configuration, and diagnostics summary for a model.",
@@ -225,12 +245,21 @@ _INVENTORY: tuple[Capability, ...] = (
         "modeling",
         "Rank models by information criterion and Bayesian model-averaging weights.",
         delegates_to="models.select_best_model",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_model_selection.py::TestModelSelectionLogic::test_select_best_model_with_real_arviz_compare",
+            "tests/statistical/test_decision_invariants.py::test_comparison_rejects_different_fingerprints_despite_forged_ids",
+        ),
     ),
     _tool(
         "archive_model",
         "modeling",
         "Mark a stored model as archived while preserving its artifact and lineage.",
         delegates_to="models.archive_model",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_large_artifacts_and_resilience.py::test_archive_model_and_cleanup_server_storage_via_mcp",
+        ),
     ),
     # --- diagnostics ------------------------------------------------------------------------
     _tool(
@@ -274,6 +303,10 @@ _INVENTORY: tuple[Capability, ...] = (
         "decisions",
         "Report saturation response curves per channel.",
         delegates_to="decisions.response_curves",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_analyst_journey_e2e.py::test_full_analyst_journey_e2e",
+        ),
     ),
     _tool(
         "simulate_budget",
@@ -313,10 +346,35 @@ _INVENTORY: tuple[Capability, ...] = (
         ),
     ),
     _tool(
+        "predict_mmm",
+        "decisions",
+        "Generate out-of-sample posterior predictive forecasts on an approved MMM.",
+        decision_gate_required=True,
+        delegates_to="decisions.predict",
+        status="stable",
+        evidence_test_ids=(
+            "tests/statistical/test_forecasting_and_prediction.py::test_real_predict_mmm_requires_approval_and_forecasts",
+        ),
+    ),
+    _tool(
+        "predict_bass_adoption",
+        "decisions",
+        "Forecast incremental and cumulative product adoption from a fitted Bass model.",
+        delegates_to="forecasting.predict_bass",
+        status="stable",
+        evidence_test_ids=(
+            "tests/statistical/test_forecasting_and_prediction.py::test_real_bass_diffusion_fit_and_predict",
+        ),
+    ),
+    _tool(
         "recommend_next_measurement",
         "decisions",
         "Suggest the next experiment or lift test that would most reduce decision uncertainty.",
         delegates_to="decisions.recommend_measurement",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_analyst_journey_e2e.py::test_full_analyst_journey_e2e",
+        ),
     ),
     # --- plots ------------------------------------------------------------------------------
     _tool(
@@ -324,6 +382,40 @@ _INVENTORY: tuple[Capability, ...] = (
         "plots",
         "Render headless posterior plot artifacts (PNG/SVG) for a fitted model.",
         delegates_to="plots.generate_all",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_analyst_journey_e2e.py::test_full_analyst_journey_e2e",
+        ),
+    ),
+    _tool(
+        "create_viz_spec",
+        "plots",
+        "Create and validate a declarative visualization spec and persist a compact 'viz:<n>' handle.",
+        delegates_to="viz.evaluate_dashboard",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_viz_spec_language.py::test_create_and_query_viz_spec_cross_filter",
+        ),
+    ),
+    _tool(
+        "query_viz_spec",
+        "plots",
+        "Evaluate a declarative visualization spec under updated viewport ranges and cross-filter selections.",
+        delegates_to="viz.evaluate_dashboard",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_viz_spec_language.py::test_create_and_query_viz_spec_cross_filter",
+        ),
+    ),
+    _tool(
+        "read_viz_state",
+        "plots",
+        "Read back active InteractionState (viewport, selections, revision) and filtered slice counts from a handle.",
+        delegates_to="viz.summarize_interaction_slice",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_viz_spec_language.py::test_read_viz_state_roundtrip",
+        ),
     ),
     # --- clv --------------------------------------------------------------------------------
     _tool(
@@ -407,6 +499,10 @@ _INVENTORY: tuple[Capability, ...] = (
         "clv",
         "Group customers into churn-risk cohorts from a fitted CLV model.",
         delegates_to="clv.get_churn_risk_cohorts",
+        status="stable",
+        evidence_test_ids=(
+            "tests/statistical/test_clv_real_models.py::test_real_bg_nbd_and_gamma_gamma_workflow",
+        ),
     ),
     # --- jobs -------------------------------------------------------------------------------
     _tool(
@@ -509,35 +605,50 @@ _INVENTORY: tuple[Capability, ...] = (
         "jobs",
         "Non-blocking heartbeat poll waiting up to timeout_seconds for progress to avoid AI client timeout collapses.",
         delegates_to="jobs.poll_job",
-        status="experimental",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_heavy_jobs_resilience.py::test_submit_transform_ad_export_job_idempotency_and_recovery",
+        ),
     ),
     _tool(
         "recover_execution_state",
         "jobs",
         "Recover execution state and intermediate checkpoints after an unexpected disconnect or restart.",
         delegates_to="jobs.recover_job_state",
-        status="experimental",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_large_artifacts_and_resilience.py::test_recover_execution_state_and_resumption",
+        ),
     ),
     _tool(
         "resume_job",
         "jobs",
         "Resume an interrupted or failed job from its last valid checkpoint without repeating completed work.",
         delegates_to="jobs.resume_job",
-        status="experimental",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_resume_semantics.py::test_resume_job_reuses_checkpoint_result_without_runner",
+        ),
     ),
     _tool(
         "export_artifact_to_sandbox",
         "artifacts",
         "Push/stage a model or dataset artifact (up to 1GB) for the AI client sandbox to download.",
         delegates_to="artifacts.export_to_sandbox",
-        status="experimental",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_large_artifacts_and_resilience.py::test_export_artifact_to_sandbox_and_garbage_collection",
+        ),
     ),
     _tool(
         "cleanup_server_storage",
         "artifacts",
         "Run server garbage collection to purge expired, delivered, or orphaned artifacts and temp files.",
         delegates_to="artifacts.cleanup_storage",
-        status="experimental",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_large_artifacts_and_resilience.py::test_archive_model_and_cleanup_server_storage_via_mcp",
+        ),
     ),
     _tool(
         "record_agent_insight",
@@ -561,21 +672,60 @@ _INVENTORY: tuple[Capability, ...] = (
         "skills",
         "Route a task to one scientific workflow skill or fetch one selected skill package.",
         delegates_to="skillpack.resolve_guidance",
-        status="experimental",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_mcp_skill_discovery.py::test_model_callable_guidance_routes_and_fetches",
+        ),
     ),
     _tool(
         "list_agentic_skills",
         "skills",
         "List all registered agentic skills with summaries, maturity, and primary tools.",
         delegates_to="skillpack.catalog",
-        status="experimental",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_mcp_skill_discovery.py::test_list_agentic_skills_and_workflow_map_tools",
+        ),
     ),
     _tool(
         "get_skill_workflow_map",
         "skills",
         "Retrieve the dependency graph, prerequisites, and decision gates for all scientific skills.",
         delegates_to="skillpack.workflow_map",
-        status="experimental",
+        status="stable",
+        evidence_test_ids=(
+            "tests/integration/test_mcp_skill_discovery.py::test_list_agentic_skills_and_workflow_map_tools",
+        ),
+    ),
+    _tool(
+        "discover_tools",
+        "skills",
+        "Search active MCP tools by intent, domain, or parameter name.",
+        delegates_to="mcp.discovery.search_tools",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_mcp_github_inspired_upgrades.py::test_discover_tools_scores_and_respects_filters",
+        ),
+    ),
+    _tool(
+        "get_server_instructions",
+        "skills",
+        "Return the active MCP server operating manual, mode, toolset, and read-only policies.",
+        delegates_to="skillpack.names",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_mcp_serena_inspired_upgrades.py::test_get_server_instructions_returns_live_manual",
+        ),
+    ),
+    _tool(
+        "get_server_config",
+        "skills",
+        "Inspect active server configuration, operating modes, response limits, and per-tool token usage.",
+        delegates_to="skillpack.names",
+        status="stable",
+        evidence_test_ids=(
+            "tests/unit/test_mcp_serena_inspired_upgrades.py::test_get_server_config_and_usage_tracker",
+        ),
     ),
     # --- resources --------------------------------------------------------------------------
     _resource(

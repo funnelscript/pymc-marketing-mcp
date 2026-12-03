@@ -43,6 +43,13 @@ def register_jobs_tools(mcp, app: Application, context_provider=None) -> None:
         payload_bytes_len = len(json.dumps(payload_dict).encode("utf-8"))
         tenant_id = principal.tenant_id if principal else None
 
+        # Authorize before accessing data or computing any validation evidence.
+        lookup_tenant = (tenant_id or "default") if principal and principal.auth_type != "stdio" else None
+        dataset = app.metadata.get_dataset(config.dataset_id, tenant_id=lookup_tenant)
+        if not dataset:
+            raise DomainError("DATASET_NOT_FOUND", f"Dataset '{config.dataset_id}' was not found")
+        authorize_dataset(principal, dataset, action="read")
+
         # Synchronously validate dataset suitability before admitting job (MMM-VAL-001)
         val_res = app.datasets.validate(
             dataset_id=config.dataset_id,
@@ -51,6 +58,7 @@ def register_jobs_tools(mcp, app: Application, context_provider=None) -> None:
             channel_columns=config.channel_columns,
             control_columns=config.control_columns or [],
             dims=config.dims or [],
+            principal=principal,
         )
         if not val_res.valid_for_modeling:
             err_findings = [f.message for f in val_res.findings if f.severity == "error"]

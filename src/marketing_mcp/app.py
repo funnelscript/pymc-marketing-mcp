@@ -3,6 +3,7 @@ from __future__ import annotations
 from .adapters.platform_client import PlatformClient
 from .adapters.pymc_marketing import PyMCMarketingAdapter
 from .config import Settings
+from .credentials.members import MemberService
 from .credentials.service import CredentialService
 from .domain.experiments.registry import ExperimentRegistryService
 from .jobs.executor import EnqueueOnlyJobExecutor
@@ -12,11 +13,13 @@ from .services.clv_service import CLVService
 from .services.dataset_service import DatasetService
 from .services.decision_service import DecisionService
 from .services.diagnostics_service import DiagnosticsService
+from .services.forecasting_service import ForecastingService
 from .services.insight_service import InsightService
 from .services.modeling_service import ModelingService
 from .services.plotting_service import PlottingService
 from .skillpack.registry import get_runtime_registry
 from .storage.artifacts import LocalArtifactStore
+from .viz import VizEngine, VizHandleStore
 
 
 class Application:
@@ -28,7 +31,11 @@ class Application:
         self.settings = settings or Settings.from_env()
         self.persistence = persistence or build_persistence(self.settings)
         self.metadata = self.persistence.metadata
-        self.artifacts = LocalArtifactStore(self.settings.artifact_dir)
+        self.artifacts = LocalArtifactStore(
+            self.settings.artifact_dir,
+            lease_conn=getattr(self.metadata, "conn", None),
+            lease_lock=getattr(self.metadata, "_lock", None),
+        )
         self.job_repo = self.persistence.jobs
         self.job_repo.recover_stale_running_jobs()
         job_executor = (
@@ -40,6 +47,7 @@ class Application:
         self.operation_guard = ConcurrencyCancellationGuard()
         self.credential_repo = self.persistence.credentials
         self.credentials = CredentialService(self.credential_repo)
+        self.members = MemberService(self.metadata)
         self.datasets = DatasetService(
             self.metadata, self.artifacts, self.settings.max_dataset_mb
         )
@@ -50,7 +58,10 @@ class Application:
         self.decisions = DecisionService(self.metadata, self.models)
         self.plots = PlottingService(self.artifacts, metadata=self.metadata)
         self.clv = CLVService(self.metadata, self.artifacts, datasets=self.datasets)
+        self.forecasting = ForecastingService(self.metadata, self.artifacts, self.datasets)
         self.insights = InsightService(self.metadata)
         self.experiments = ExperimentRegistryService(self.metadata)
         self.skillpack = get_runtime_registry()
         self.platform_client = PlatformClient(self.settings)
+        self.viz_handles = VizHandleStore(self.settings.artifact_dir)
+        self.viz = VizEngine(self)

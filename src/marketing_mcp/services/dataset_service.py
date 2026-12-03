@@ -33,7 +33,7 @@ class DatasetService:
         self.max_bytes = max_dataset_mb * 1024 * 1024
 
     def list(self, principal: Any = None) -> list[dict[str, Any]]:
-        tenant_id = principal.tenant_id if principal and principal.auth_type != "stdio" else None
+        tenant_id = (principal.tenant_id or "default") if principal and principal.auth_type != "stdio" else None
         return self.metadata.list_datasets(tenant_id=tenant_id)
 
     def register_bytes(
@@ -110,6 +110,7 @@ class DatasetService:
             content_type="text/csv" if fmt == "csv" else "application/x-parquet",
             owner=owner,
             tenant_id=tenant_id,
+            acquire_lease=True,
         )
         record = DatasetRegistration(
             dataset_id=dataset_id,
@@ -229,6 +230,8 @@ class DatasetService:
         target_columns: list[str],
         dimension_columns: list[str] | None = None,
         frequency: str = "D",
+        channel_aliases: dict[str, str] | None = None,
+        merge_normalized_aliases: bool = False,
         principal: Any = None,
         cancel_event: Any = None,
     ):
@@ -248,10 +251,23 @@ class DatasetService:
             target_columns=target_columns,
             dimension_columns=dimension_columns,
             frequency=frequency,
+            channel_aliases=channel_aliases,
+            merge_normalized_aliases=merge_normalized_aliases,
         )
         transformed_df, provenance = transform_long_form_export(raw_df, plan)
         if cancel_event and getattr(cancel_event, "is_set", lambda: False)():
             raise DomainError("OPERATION_CANCELLED", "Transformation was cancelled by client")
+        if transformed_df.empty or not provenance.spend_reconciled:
+            raise DomainError(
+                "TRANSFORMATION_FAILED",
+                "Transformation failed invariant checks (empty output or spend reconciliation mismatch)",
+                evidence={
+                    "rows_after": provenance.rows_after,
+                    "spend_before": provenance.spend_before,
+                    "spend_after": provenance.spend_after,
+                    "spend_delta": provenance.spend_delta,
+                },
+            )
         transformed_bytes = transformed_df.to_csv(index=False).encode("utf-8")
         registered = self.register_bytes(
             transformed_bytes,

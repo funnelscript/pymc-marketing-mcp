@@ -83,7 +83,7 @@ def detect_temporal_profile(df: pd.DataFrame, date_column: str | None = None) ->
         expected_range = pd.date_range(
             sorted_dates.min(),
             sorted_dates.max(),
-            freq=pd.Timedelta(days=step_days),
+            freq=pd.Timedelta(step_days, unit="D"),
         )
         expected_count = len(expected_range)
         missing_set = expected_range.difference(sorted_dates)

@@ -30,12 +30,25 @@ def detect_structural_breaks(
     if target_column not in df.columns or len(df) < (min_segment_size * 2):
         return issues
 
-    s = pd.to_numeric(df[target_column], errors="coerce").dropna()
-    if len(s) < (min_segment_size * 2):
+    # Keep the observation and its date paired when dropping invalid values.
+    # Chronological order is part of the statistical meaning of a split point.
+    observations = pd.DataFrame({
+        "value": pd.to_numeric(df[target_column], errors="coerce").to_numpy(),
+    })
+    if date_column in df.columns:
+        observations["source_date"] = df[date_column].to_numpy()
+        observations["parsed_date"] = pd.to_datetime(
+            observations["source_date"], errors="coerce", utc=True
+        )
+        observations = observations.dropna(subset=["parsed_date"]).sort_values(
+            "parsed_date", kind="stable"
+        )
+    observations = observations[np.isfinite(observations["value"].to_numpy(dtype=float))]
+    if len(observations) < (min_segment_size * 2):
         return issues
 
-    n = len(s)
-    vals = s.to_numpy(dtype=float)
+    n = len(observations)
+    vals = observations["value"].to_numpy(dtype=float)
     total_var = float(np.var(vals))
     if total_var < 1e-9:
         return issues
@@ -52,7 +65,7 @@ def detect_structural_breaks(
     best_t = -1
     best_improv = 0.0
 
-    for t in range(min_segment_size, n - min_segment_size):
+    for t in range(min_segment_size, n - min_segment_size + 1):
         # Fit two separate segments
         p1 = np.polyfit(t_vec[:t], vals[:t], 1)
         p2 = np.polyfit(t_vec[t:], vals[t:], 1)
@@ -67,7 +80,11 @@ def detect_structural_breaks(
 
     # A genuine regime break explains at least 50% of the unexplained linear trend variance
     if best_improv >= 0.50 and best_t > 0:
-        date_str = str(df.iloc[best_t][date_column]) if date_column in df.columns else f"index_{best_t}"
+        date_str = (
+            str(observations.iloc[best_t]["source_date"])
+            if "source_date" in observations.columns
+            else f"index_{best_t}"
+        )
         mean_before = float(np.mean(vals[:best_t]))
         mean_after = float(np.mean(vals[best_t:]))
         pct_change = round(((mean_after - mean_before) / max(1e-6, abs(mean_before))) * 100, 1)

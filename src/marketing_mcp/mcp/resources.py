@@ -17,7 +17,7 @@ def register_resources(mcp, app: Application, context_provider: Any = None) -> N
 
     @mcp.resource("marketing://models/{model_id}/plots/{plot_type}")
     async def plot_resource(model_id: str, plot_type: str) -> bytes:
-        """Serve a cached posterior plot as raw bytes (PNG)."""
+        """Serve cached PNG (legacy URI) or explicit PNG/SVG plot bytes."""
         try:
             principal = resolve_context().principal
             require_scope(principal, "marketing:read")
@@ -28,7 +28,12 @@ def register_resources(mcp, app: Application, context_provider: Any = None) -> N
                 ).encode()
             authorize_model(principal, model, action="read")
 
-            cached = app.plots.get_cached_plot(model_id, plot_type)
+            name, sep, suffix = plot_type.rpartition(".")
+            if sep and suffix in {"png", "svg"}:
+                plot_type, fmt = name, suffix
+            else:
+                fmt = "png"
+            cached = app.plots.get_cached_plot(model_id, plot_type, fmt=fmt)
             if cached is not None:
                 return cached
             return json.dumps(

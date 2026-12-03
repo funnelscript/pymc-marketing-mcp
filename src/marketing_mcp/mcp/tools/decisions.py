@@ -17,6 +17,7 @@ from marketing_mcp.schemas.models import (
     BudgetOptimizationInput,
     BudgetSimulationInput,
     FlightingOptimizationInput,
+    MMMPredictionInput,
 )
 from marketing_mcp.security.ownership import authorize_model
 from marketing_mcp.security.policy import require_scope, scopes_for_tool
@@ -211,4 +212,40 @@ def register_decisions_tools(mcp, app: Application, context_provider: Any = None
             },
             evidence=r,
             next_actions=["simulate_budget", "get_channel_contributions"],
+        )
+
+    @mcp.tool(
+        name="predict_mmm",
+        description=(
+            "Generate out-of-sample posterior predictive forecasts on an approved MMM for future "
+            "media spend and control schedules. Rejected models are blocked."
+        ),
+    )
+    @mcp_error_boundary("predict_mmm", "decisions", "inference")
+    async def predict_mmm(config: MMMPredictionInput):
+        principal = resolve_context().principal
+        require_scope(principal, scopes_for_tool("predict_mmm")[0])
+        model_rec = app.metadata.get_model(config.model_id)
+        if not model_rec:
+            raise DomainError("MODEL_NOT_FOUND", f"Model '{config.model_id}' was not found")
+        authorize_model(principal, model_rec, action="read")
+
+        r = app.decisions.predict(config)
+        return env(
+            summary={
+                "model_id": config.model_id,
+                "horizon_periods": len(r["periods"]),
+                "total_forecast": r["total_forecast"],
+                "hdi_prob": r["hdi_prob"],
+                "target_variable": r.get("target_variable", "y_original_scale"),
+                "scale": r.get("scale", "original"),
+                "interval_method": r.get("interval_method", "equal_tailed_quantile"),
+            },
+            warnings=r.get("warnings", []),
+            evidence={
+                "periods": r["periods"],
+                "decision_gate": r.get("decision_gate", {}),
+            },
+            provenance=r.get("provenance", {}),
+            next_actions=["simulate_budget", "optimize_budget"],
         )

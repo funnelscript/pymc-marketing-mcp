@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from itertools import product
 
+import numpy as np
 import pandas as pd
 
 from marketing_mcp.schemas.models import Finding
@@ -15,6 +16,60 @@ def _f(severity, code, message, evidence=None, action=None):
         evidence=evidence or {},
         suggested_action=action,
     )
+
+
+def _validate_numeric_column(
+    df: pd.DataFrame,
+    column: str,
+    *,
+    non_numeric_code: str,
+    non_numeric_msg: str,
+    non_negative: bool = False,
+    action: str | None = None,
+) -> tuple[pd.Series, list[Finding]]:
+    """Validate that a column is finite numeric without leaking raw cell values."""
+    raw = df[column]
+    numeric = pd.to_numeric(raw, errors="coerce")
+    findings: list[Finding] = []
+
+    non_numeric_mask = raw.notna() & numeric.isna()
+    if non_numeric_mask.any():
+        findings.append(
+            _f(
+                "error",
+                non_numeric_code,
+                non_numeric_msg,
+                {"column": column, "count": int(non_numeric_mask.sum())},
+                action,
+            )
+        )
+
+    non_finite_mask = numeric.notna() & ~np.isfinite(numeric)
+    if non_finite_mask.any():
+        findings.append(
+            _f(
+                "error",
+                "NON_FINITE_VALUES",
+                f"{column} contains non-finite values (Inf/-Inf)",
+                {"column": column, "count": int(non_finite_mask.sum())},
+                "Replace infinite values with finite numbers before modeling",
+            )
+        )
+
+    if non_negative:
+        neg_mask = numeric.notna() & np.isfinite(numeric) & (numeric < 0)
+        if neg_mask.any():
+            findings.append(
+                _f(
+                    "error",
+                    "NEGATIVE_MEDIA",
+                    f"{column} contains negative media values",
+                    {"column": column, "count": int(neg_mask.sum())},
+                    "Correct spend or media units",
+                )
+            )
+
+    return numeric, findings
 
 
 def _panel_findings(df: pd.DataFrame, dates: pd.Series, dims: list[str]) -> list[Finding]:
@@ -168,7 +223,7 @@ def validate_mmm_dataset(
             else "irregular"
         )
         if freq in ("daily", "weekly"):
-            step = pd.Timedelta(days=round(med)) if freq == "weekly" else pd.Timedelta(days=1)
+            step = pd.Timedelta(round(med), unit="D") if freq == "weekly" else pd.Timedelta(1, unit="D")
             expected_index = pd.date_range(clean_dates.min(), clean_dates.max(), freq=step)
             missing_dates = expected_index.difference(clean_dates)
             if len(missing_dates) > 0:
@@ -201,26 +256,15 @@ def validate_mmm_dataset(
             )
 
     for column in channel_columns:
-        series = pd.to_numeric(df[column], errors="coerce")
-        if series.isna().any():
-            findings.append(
-                _f(
-                    "error",
-                    "NON_NUMERIC_MEDIA",
-                    f"{column} is not fully numeric",
-                    {"column": column},
-                )
-            )
-        if (series < 0).any():
-            findings.append(
-                _f(
-                    "error",
-                    "NEGATIVE_MEDIA",
-                    f"{column} contains negative media values",
-                    {"column": column, "count": int((series < 0).sum())},
-                    "Correct spend or media units",
-                )
-            )
+        series, col_findings = _validate_numeric_column(
+            df,
+            column,
+            non_numeric_code="NON_NUMERIC_MEDIA",
+            non_numeric_msg=f"{column} is not fully numeric",
+            non_negative=True,
+            action="Convert media spend values to finite non-negative numbers",
+        )
+        findings.extend(col_findings)
         if series.nunique(dropna=True) <= 1:
             findings.append(
                 _f(
@@ -244,7 +288,26 @@ def validate_mmm_dataset(
                 )
             )
 
-    target = pd.to_numeric(df[target_column], errors="coerce")
+    for column in control_columns:
+        _, ctrl_findings = _validate_numeric_column(
+            df,
+            column,
+            non_numeric_code="NON_NUMERIC_CONTROL",
+            non_numeric_msg=f"{column} contains non-numeric values",
+            non_negative=False,
+            action="Encode categorical controls numerically or remove non-numeric controls",
+        )
+        findings.extend(ctrl_findings)
+
+    target, target_findings = _validate_numeric_column(
+        df,
+        target_column,
+        non_numeric_code="NON_NUMERIC_TARGET",
+        non_numeric_msg=f"{target_column} contains non-numeric values",
+        non_negative=False,
+        action="Ensure target values are finite numbers",
+    )
+    findings.extend(target_findings)
     if target.nunique(dropna=True) <= 2:
         findings.append(
             _f(

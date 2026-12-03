@@ -17,8 +17,12 @@ from marketing_mcp.http.artifacts import create_artifact_download_handler
 from marketing_mcp.http.credentials import CredentialControlAPI
 from marketing_mcp.http.health import create_readiness_handler, liveness_handler
 from marketing_mcp.http.native_middleware import NativeAdmissionMiddleware
+from marketing_mcp.http.oauth import OAuthControlAPI, _signing_secret
+from marketing_mcp.http.portal import PortalControlAPI
 from marketing_mcp.http.safety import RequestSafetyMiddleware
+from marketing_mcp.http.viz import VizControlAPI
 from marketing_mcp.mcp.context import RequestScopedContextProvider
+from marketing_mcp.mcp.inventory import ToolFilterConfig, parse_csv_tokens
 from marketing_mcp.mcp.server import create_server
 
 SERVICE_NAME = "pymc-marketing-mcp"
@@ -55,6 +59,7 @@ def create_http_app(
     auth_manager: AuthManager | None = None,
     context_provider: Any = None,
     settings: Settings | None = None,
+    tool_filter: ToolFilterConfig | None = None,
 ):
     actual_settings = settings or Settings.from_env()
     app_instance = application or Application(actual_settings)
@@ -66,6 +71,8 @@ def create_http_app(
     if api_key:
         auth_mgr.api_key_validator.add_key(api_key)
         auth_mgr.enabled = True
+    if not auth_mgr.jwt_validator.secret:
+        auth_mgr.jwt_validator.secret = _signing_secret(app_instance)
 
     if context_provider is not None:
         ctx_provider = context_provider
@@ -76,7 +83,7 @@ def create_http_app(
     else:
         ctx_provider = RequestScopedContextProvider()
 
-    mcp = create_server(app_instance, context_provider=ctx_provider)
+    mcp = create_server(app_instance, context_provider=ctx_provider, tool_filter=tool_filter)
     app = mcp.streamable_http_app(host=host)
 
     # Starlette middleware is LIFO. Authentication is outermost, request safety
@@ -131,10 +138,30 @@ def create_http_app(
     )
     app.add_route("/", root_handler, methods=["GET"])
 
-    # Mount Control Plane credential management routes
+    # Mount Control Plane credential management, OAuth 2.1 DCR, and Admin/Member Portal routes
     control_api = CredentialControlAPI(app_instance.credentials, auth_enabled=auth_mgr.enabled)
     for route in control_api.routes():
         app.routes.append(route)
+
+    oauth_api = OAuthControlAPI(app_instance)
+    for route in oauth_api.routes():
+        app.routes.append(route)
+
+    portal_api = PortalControlAPI(app_instance)
+    for route in portal_api.routes():
+        app.routes.append(route)
+
+    viz_api = VizControlAPI(app_instance, auth_enabled=auth_mgr.enabled)
+    for route in viz_api.routes():
+        app.routes.append(route)
+
+    async def spa_handler(_request):
+        if index_file.exists():
+            return HTMLResponse(index_file.read_text(encoding="utf-8"))
+        return JSONResponse({"error": "Dashboard assets not built"}, status_code=404)
+
+    for spa_path in ("/admin", "/admin/{path:path}", "/users", "/users/{path:path}"):
+        app.add_route(spa_path, spa_handler, methods=["GET"])
 
     if dist_path.exists() and (dist_path / "assets").exists():
         app.mount("/assets", StaticFiles(directory=str(dist_path / "assets")), name="assets")
@@ -168,6 +195,37 @@ def main():
         dest="flag_error_id",
         help="Look up diagnostic record by error_id and exit",
     )
+    p.add_argument(
+        "--read-only",
+        action="store_true",
+        default=os.getenv("MARKETING_MCP_READ_ONLY", "").strip().lower() in ("1", "true", "yes"),
+        help="Expose and allow only read-only MCP tools",
+    )
+    p.add_argument(
+        "--toolsets",
+        default=os.getenv("MARKETING_MCP_TOOLSETS"),
+        help="Comma-separated list of enabled capability domains (e.g. datasets,modeling,decisions)",
+    )
+    p.add_argument(
+        "--exclude-toolsets",
+        default=os.getenv("MARKETING_MCP_EXCLUDE_TOOLSETS"),
+        help="Comma-separated list of capability domains to exclude",
+    )
+    p.add_argument(
+        "--tools",
+        default=os.getenv("MARKETING_MCP_TOOLS"),
+        help="Comma-separated additive list of specific tool names to enable",
+    )
+    p.add_argument(
+        "--exclude-tools",
+        default=os.getenv("MARKETING_MCP_EXCLUDE_TOOLS"),
+        help="Comma-separated list of specific tool names to exclude",
+    )
+    p.add_argument(
+        "--modes",
+        default=os.getenv("MARKETING_MCP_MODES"),
+        help="Comma-separated list of operating modes (e.g. explore,modeling,decision-review)",
+    )
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
     subparsers = p.add_subparsers(dest="subcommand")
@@ -190,8 +248,20 @@ def main():
         print(json.dumps(rec, indent=2))
         return
 
+    env_filter = ToolFilterConfig.from_env()
+    tool_filter = ToolFilterConfig(
+        toolsets=parse_csv_tokens(args.toolsets),
+        tools=parse_csv_tokens(args.tools) or (),
+        exclude_toolsets=parse_csv_tokens(args.exclude_toolsets) or (),
+        exclude_tools=parse_csv_tokens(args.exclude_tools) or (),
+        read_only=bool(args.read_only),
+        modes=parse_csv_tokens(args.modes) or (),
+        openai_tool_compatible=env_filter.openai_tool_compatible,
+        max_answer_chars=env_filter.max_answer_chars,
+    )
+
     if args.transport == "stdio":
-        create_server().run("stdio")
+        create_server(tool_filter=tool_filter).run("stdio")
         return
 
     # Fail closed BEFORE Uvicorn starts: validate the security posture of the
@@ -205,7 +275,7 @@ def main():
             host=args.host,
             auth_enabled=bool(args.api_key) or settings.auth_enabled,
         )
-        if settings.metadata_snapshot is not None:
+        if settings.persistence_backend == "sqlite" and settings.metadata_snapshot is not None:
             from marketing_mcp.storage.snapshot import MetadataSnapshotter, restore_if_missing
 
             restore_if_missing(settings.metadata_db, settings.metadata_snapshot)
@@ -214,7 +284,12 @@ def main():
                 settings.metadata_snapshot,
                 settings.snapshot_interval_seconds,
             )
-        app = create_http_app(host=args.host, api_key=args.api_key, settings=settings)
+        app = create_http_app(
+            host=args.host,
+            api_key=args.api_key,
+            settings=settings,
+            tool_filter=tool_filter,
+        )
     except DomainError as exc:
         import sys
 

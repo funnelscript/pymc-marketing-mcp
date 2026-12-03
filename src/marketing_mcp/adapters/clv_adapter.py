@@ -73,96 +73,88 @@ class CLVAdapter:
         mon_col = config.get("monetary_value_col") or config.get("monetary_value_column") or "monetary_value"
         cohort_col = config.get("cohort_col") or config.get("cohort_column") or "cohort"
 
-        if cust_col not in df.columns:
-            raise DomainError(
-                "MISSING_RFM_COLUMNS",
-                f"Customer identifier column '{cust_col}' missing from dataset",
-                evidence={"missing": [cust_col], "available": list(df.columns)},
-            )
+        def required_column(column: str) -> pd.Series:
+            if column not in df.columns:
+                raise DomainError(
+                    "MISSING_RFM_COLUMNS",
+                    f"Required RFM column '{column}' missing from dataset",
+                    evidence={"missing": [column]},
+                )
+            return df[column]
 
-        if df[cust_col].duplicated().any():
-            n_dup = int(df[cust_col].duplicated().sum())
+        def invalid(column: str, message: str, mask: Any) -> None:
+            if bool(mask.any()):
+                raise DomainError(
+                    "INVALID_RFM_DATA",
+                    message,
+                    evidence={"column": column, "invalid_count": int(mask.sum())},
+                )
+
+        def numeric(column: str, *, integer: bool = False, minimum: float = 0) -> pd.Series:
+            raw = required_column(column)
+            values = pd.to_numeric(raw, errors="coerce")
+            invalid(column, f"Column '{column}' must contain finite numeric values",
+                    ~np.isfinite(values.to_numpy(dtype=float, na_value=np.nan)))
+            invalid(column, f"Column '{column}' must be >= {minimum}", values < minimum)
+            if integer:
+                invalid(column, f"Column '{column}' must contain integer counts", values % 1 != 0)
+            return values
+
+        customers = required_column(cust_col)
+        if df.empty:
+            raise DomainError("INVALID_RFM_DATA", "RFM dataset contains no customers")
+        invalid(cust_col, "Customer identifiers must be nonempty",
+                customers.isna() | customers.astype("string").str.strip().eq("").fillna(False))
+        if customers.duplicated().any():
             raise DomainError(
                 "DUPLICATE_CUSTOMER_IDS",
-                f"Customer column '{cust_col}' has {n_dup} duplicate entries",
-                evidence={"column": cust_col, "duplicate_count": n_dup},
+                f"Customer column '{cust_col}' contains duplicate entries",
+                evidence={"column": cust_col, "duplicate_count": int(customers.duplicated().sum())},
                 next_action="Aggregate to one row per customer before fitting CLV",
             )
 
         if model_type == "bg_nbd":
-            for col_name, label in [(freq_col, "frequency"), (rec_col, "recency"), (t_col, "T")]:
-                if col_name not in df.columns:
-                    raise DomainError(
-                        "MISSING_RFM_COLUMNS",
-                        f"Required BG/NBD column '{col_name}' ({label}) missing from dataset",
-                        evidence={"missing": [col_name], "available": list(df.columns)},
-                    )
-                if (df[col_name] < 0).any():
-                    raise DomainError(
-                        "INVALID_RFM_DATA",
-                        f"Column '{col_name}' contains negative values — RFM values must be non-negative",
-                        evidence={"column": col_name, "min_value": float(df[col_name].min())},
-                    )
+            frequency = numeric(freq_col, integer=True)
+            recency = numeric(rec_col)
+            observation = numeric(t_col)
+            invalid(t_col, "Observation period T must be positive", observation <= 0)
+            invalid(rec_col, "Recency cannot exceed T", recency > observation)
+            invalid(rec_col, "Customers without repeat purchases must have zero recency",
+                    (frequency == 0) & (recency != 0))
+            return pd.DataFrame({
+                "customer_id": customers, "frequency": frequency,
+                "recency": recency, "T": observation,
+            })
 
-            out_df = pd.DataFrame(
-                {
-                    "customer_id": df[cust_col],
-                    "frequency": df[freq_col],
-                    "recency": df[rec_col],
-                    "T": df[t_col],
-                }
-            )
-            return out_df
-
-        elif model_type == "gamma_gamma":
-            for col_name, label in [(freq_col, "frequency"), (mon_col, "monetary_value")]:
-                if col_name not in df.columns:
-                    raise DomainError(
-                        "MISSING_RFM_COLUMNS",
-                        f"Required Gamma-Gamma column '{col_name}' ({label}) missing from dataset",
-                        evidence={"missing": [col_name], "available": list(df.columns)},
-                    )
-                if (df[col_name] < 0).any():
-                    raise DomainError(
-                        "INVALID_RFM_DATA",
-                        f"Column '{col_name}' contains negative values",
-                        evidence={"column": col_name},
-                    )
-
-            # Gamma-Gamma requires repeat transactions (frequency > 0)
-            repeat_mask = df[freq_col] > 0
+        if model_type == "gamma_gamma":
+            frequency = numeric(freq_col, integer=True)
+            monetary = numeric(mon_col)
+            repeat_mask = frequency > 0
             if not repeat_mask.any():
                 raise DomainError(
                     "INVALID_RFM_DATA",
                     "Gamma-Gamma model requires at least one customer with repeat purchases (frequency > 0)",
                     evidence={"repeat_customer_count": 0},
                 )
-            out_df = pd.DataFrame(
-                {
-                    "customer_id": df.loc[repeat_mask, cust_col],
-                    "frequency": df.loc[repeat_mask, freq_col],
-                    "monetary_value": df.loc[repeat_mask, mon_col],
-                }
-            ).reset_index(drop=True)
-            return out_df
+            invalid(mon_col, "Repeat customers must have strictly positive monetary value",
+                    repeat_mask & (monetary <= 0))
+            return pd.DataFrame({
+                "customer_id": customers[repeat_mask],
+                "frequency": frequency[repeat_mask],
+                "monetary_value": monetary[repeat_mask],
+            }).reset_index(drop=True)
 
-        elif model_type == "shifted_beta_geo":
-            for col_name, label in [(rec_col, "recency"), (t_col, "T"), (cohort_col, "cohort")]:
-                if col_name not in df.columns:
-                    raise DomainError(
-                        "MISSING_RFM_COLUMNS",
-                        f"Required Shifted-Beta-Geometric column '{col_name}' ({label}) missing from dataset",
-                        evidence={"missing": [col_name], "available": list(df.columns)},
-                    )
-            out_df = pd.DataFrame(
-                {
-                    "customer_id": df[cust_col],
-                    "recency": df[rec_col],
-                    "T": df[t_col],
-                    "cohort": df[cohort_col],
-                }
-            )
-            return out_df
+        if model_type == "shifted_beta_geo":
+            recency = numeric(rec_col, integer=True, minimum=1)
+            observation = numeric(t_col, integer=True, minimum=2)
+            invalid(rec_col, "Contractual recency cannot exceed T", recency > observation)
+            cohorts = required_column(cohort_col)
+            invalid(cohort_col, "Cohort identifiers must be nonempty",
+                    cohorts.isna() | cohorts.astype("string").str.strip().eq("").fillna(False))
+            return pd.DataFrame({
+                "customer_id": customers, "recency": recency,
+                "T": observation, "cohort": cohorts,
+            })
 
         raise DomainError("INVALID_CLV_MODEL_TYPE", f"Unknown model type '{model_type}'")
 
@@ -197,6 +189,7 @@ class CLVAdapter:
                 chains=chains,
                 target_accept=target_accept,
                 random_seed=random_seed,
+                mp_ctx=sampler.get("mp_ctx", "spawn"),
             )
             artifact.parent.mkdir(parents=True, exist_ok=True)
             model.save(str(artifact))

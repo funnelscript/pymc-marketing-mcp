@@ -89,6 +89,7 @@ class CLVService:
                 content_type="application/x-netcdf",
                 owner=owner,
                 tenant_id=tenant_id,
+                acquire_lease=True,
             )
         return ref, owner, tenant_id
 

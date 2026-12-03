@@ -20,9 +20,88 @@ from marketing_mcp.jobs.operation_guard import (
     canonical_operation_identity,
 )
 from marketing_mcp.mcp.envelope import env
+from marketing_mcp.mcp.serialization import DEFAULT_MAX_ANSWER_CHARS, compact_json_dumps
 from marketing_mcp.security import safe_ingest_path
 from marketing_mcp.security.ownership import authorize_dataset
 from marketing_mcp.security.policy import require_scope, scopes_for_tool
+
+
+def _compact_contract_entry(entry: Any) -> Any:
+    if not isinstance(entry, dict):
+        return entry
+    return {
+        k: entry[k]
+        for k in ("column", "role", "semantic_type", "currency", "confidence")
+        if k in entry
+    }
+
+
+def _bound_inspect_payload(payload: dict[str, Any], *, dataset_id: str, budget: int) -> dict[str, Any]:
+    """Progressively bound wide dataset inspection payloads under max_answer_chars."""
+    summary = payload.get("summary")
+    evidence = payload.get("evidence")
+    if not isinstance(summary, dict) or not isinstance(evidence, dict):
+        return payload
+
+    omitted: list[str] = []
+    for key in ("semantic_contract", "transformation_plan", "clarification_requests"):
+        if key in evidence and summary.get(key) == evidence[key]:
+            summary.pop(key)
+
+    if len(compact_json_dumps(payload)) <= budget:
+        return payload
+
+    sc = evidence.get("semantic_contract")
+    total_columns = len(sc["columns"]) if isinstance(sc, dict) and isinstance(sc.get("columns"), dict) else None
+    if isinstance(sc, dict):
+        if isinstance(sc.get("columns"), dict):
+            sc["columns"] = {k: _compact_contract_entry(v) for k, v in sc["columns"].items()}
+            omitted.append("semantic_contract.columns[*].metadata")
+        for list_key in ("channels", "controls", "dimensions"):
+            if isinstance(sc.get(list_key), list):
+                sc[list_key] = [_compact_contract_entry(item) for item in sc[list_key]]
+                omitted.append(f"semantic_contract.{list_key}[*].metadata")
+
+    evidence["omission_metadata"] = {
+        "reason": "max_answer_chars_budget",
+        "total_columns": total_columns,
+        "omitted_fields": omitted,
+        "full_dataset_resource": f"marketing://datasets/{dataset_id}",
+    }
+
+    if len(compact_json_dumps(payload)) <= budget:
+        return payload
+
+    if isinstance(sc, dict):
+        for drop_key in ("columns", "channels", "controls", "issues"):
+            if drop_key in sc:
+                sc.pop(drop_key, None)
+                omitted.append(f"semantic_contract.{drop_key}")
+            if len(compact_json_dumps(payload)) <= budget:
+                return payload
+
+    for ev_key in ("transformation_plan", "clarification_requests", "semantic_contract"):
+        if ev_key in evidence:
+            evidence.pop(ev_key, None)
+            omitted.append(ev_key)
+        if len(compact_json_dumps(payload)) <= budget:
+            return payload
+
+    # Under very small caps, keep error/warning findings and truncate list previews in summary.
+    warnings = payload.get("warnings")
+    if isinstance(warnings, list):
+        critical = [w for w in warnings if isinstance(w, dict) and w.get("severity") in ("error", "warning")]
+        payload["warnings"] = critical[:20]
+        if len(critical) > 20 or len(warnings) > len(payload["warnings"]):
+            omitted.append("warnings[20:]")
+    for list_key in ("possible_channels", "possible_controls", "issues"):
+        if isinstance(summary.get(list_key), list) and len(summary[list_key]) > 25:
+            summary[f"{list_key}_total"] = len(summary[list_key])
+            summary[list_key] = summary[list_key][:25]
+            omitted.append(f"summary.{list_key}[25:]")
+        if len(compact_json_dumps(payload)) <= budget:
+            return payload
+    return payload
 
 
 def register_datasets_tools(mcp, app: Application, context_provider: Any = None) -> None:
@@ -152,8 +231,14 @@ def register_datasets_tools(mcp, app: Application, context_provider: Any = None)
                     next_actions=["inspect_dataset", "validate_dataset"],
                 )
 
-            # 4. Server filesystem path
+            # 4. Server filesystem path (local stdio only; remote clients cannot read shared server inbox)
             if path is not None:
+                if principal is not None and principal.auth_type != "stdio":
+                    raise DomainError(
+                        "AUTH_FORBIDDEN",
+                        "Server filesystem path ingestion is restricted to local stdio sessions",
+                        next_action="Pass dataset content via 'content', 'content_base64', or a public HTTP(S) 'url'.",
+                    )
                 source = safe_ingest_path(
                     Path(path), app.settings.ingest_dir, app.settings.max_dataset_mb * 1024 * 1024
                 )
@@ -176,22 +261,19 @@ def register_datasets_tools(mcp, app: Application, context_provider: Any = None)
 
     @mcp.tool(
         name="list_datasets",
-        description="List all registered datasets and available inbox files on the server.",
+        description="List datasets in the active tenant; trusted local stdio can also list server inbox files.",
     )
     @mcp_error_boundary(operation="list_datasets", component="DatasetService", stage="discovery")
     async def list_datasets():
         try:
             principal = resolve_context().principal
             require_scope(principal, scopes_for_tool("list_datasets")[0])
-            is_admin = bool(
-                principal and ("marketing:admin" in (principal.scopes or set()) or "admin" in (principal.scopes or set()))
-            )
-            is_stdio = principal is None or principal.auth_type == "stdio"
-            list_principal = None if (is_admin or is_stdio) else principal
-            registered = app.datasets.list(principal=list_principal)
+            # Tenant administration is not server-global authority.
+            is_stdio = principal is not None and principal.auth_type == "stdio"
+            registered = app.datasets.list(principal=principal)
 
             inbox_files = []
-            if is_admin or is_stdio:
+            if is_stdio:
                 if app.settings.ingest_dir.exists():
                     for f in sorted(app.settings.ingest_dir.iterdir()):
                         if f.is_file() and f.suffix.lower() in {".csv", ".parquet"}:
@@ -256,12 +338,17 @@ def register_datasets_tools(mcp, app: Application, context_provider: Any = None)
             if r.clarification_requests:
                 evidence["clarification_requests"] = r.clarification_requests
 
-            return env(
-                summary=r.model_dump(),
+            payload = env(
+                summary=r.model_dump(exclude=set(evidence.keys())),
                 evidence=evidence,
                 warnings=[x.model_dump() for x in r.issues],
                 next_actions=["validate_dataset"] if r.mmm_candidate else ["register_dataset"],
             )
+            inventory = getattr(mcp, "tool_inventory", None)
+            budget = inventory.config.max_answer_chars if inventory is not None else DEFAULT_MAX_ANSWER_CHARS
+            if budget > 0 and len(compact_json_dumps(payload)) > budget:
+                payload = _bound_inspect_payload(payload, dataset_id=dataset_id, budget=budget)
+            return payload
         except DomainError as e:
             return e.to_dict()
 
@@ -341,6 +428,8 @@ def register_datasets_tools(mcp, app: Application, context_provider: Any = None)
         target_columns: list[str],
         dimension_columns: list[str] | None = None,
         frequency: str = "D",
+        channel_aliases: dict[str, str] | None = None,
+        merge_normalized_aliases: bool = False,
     ):
         try:
             principal = resolve_context().principal
@@ -363,6 +452,8 @@ def register_datasets_tools(mcp, app: Application, context_provider: Any = None)
                         target_columns=target_columns,
                         dimension_columns=dimension_columns,
                         frequency=frequency,
+                        channel_aliases=channel_aliases,
+                        merge_normalized_aliases=merge_normalized_aliases,
                         principal=principal,
                         cancel_event=cancel_ev,
                     ),
@@ -394,6 +485,8 @@ def register_datasets_tools(mcp, app: Application, context_provider: Any = None)
                         target_columns=target_columns,
                         dimension_columns=dimension_columns,
                         frequency=frequency,
+                        channel_aliases=channel_aliases,
+                        merge_normalized_aliases=merge_normalized_aliases,
                         principal=principal,
                     ),
                 )

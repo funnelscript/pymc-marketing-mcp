@@ -200,6 +200,7 @@ class PyMCMarketingAdapter:
             random_seed=sampler.get("random_seed", 42),
             compute_convergence_checks=sampler.get("compute_convergence_checks", True),
             idata_kwargs={"log_likelihood": True},
+            mp_ctx=sampler.get("mp_ctx", "spawn"),
         )
         model.sample_posterior_predictive(X, random_seed=sampler.get("random_seed", 42))
         if artifact is not None:
@@ -258,6 +259,7 @@ class PyMCMarketingAdapter:
                 "chains": s_cfg.get("chains", 2),
                 "target_accept": s_cfg.get("target_accept", 0.9),
                 "random_seed": s_cfg.get("random_seed", 42),
+                "mp_ctx": s_cfg.get("mp_ctx", "spawn"),
             },
         )
 
@@ -597,6 +599,7 @@ class PyMCMarketingAdapter:
                     chains=alt_sampler["chains"],
                     target_accept=alt_sampler.get("target_accept", 0.9),
                     random_seed=alt_sampler.get("random_seed", 42),
+                    mp_ctx=alt_sampler.get("mp_ctx", "spawn"),
                 )
                 alt_contrib = self.channel_contributions(alt_model)
                 alt_ranks = {
@@ -770,16 +773,32 @@ class PyMCMarketingAdapter:
             },
         }
 
+    @staticmethod
+    def _response_channel_scales(model) -> xr.DataArray | None:
+        """Read the actual training scale; never infer it from historical maxima."""
+        accessor = getattr(getattr(model, "data", None), "get_channel_scale", None)
+        if not callable(accessor):
+            return None
+        try:
+            scales = accessor()
+        except (KeyError, ValueError):
+            return None
+        if not isinstance(scales, xr.DataArray) or scales.dims != ("channel",):
+            return None
+        return scales
+
     def response_curves(self, model) -> dict[str, Any]:
         if hasattr(model, "sample_saturation_curve"):
             da = model.sample_saturation_curve()
             channel_curves: dict[str, Any] = {}
+            channel_scales = self._response_channel_scales(model)
             if "channel" in getattr(da, "dims", ()):
                 channels = da.coords["channel"].values.tolist()
                 grid_dim = "x" if "x" in da.dims else (da.dims[-1] if da.dims else None)
+                has_grid_coordinate = bool(grid_dim and grid_dim in da.coords)
                 x_vals = (
                     da.coords[grid_dim].values.tolist()
-                    if grid_dim and grid_dim in getattr(da, "coords", {})
+                    if has_grid_coordinate
                     else list(range(da.shape[-1]))
                 )
 
@@ -806,8 +825,25 @@ class PyMCMarketingAdapter:
                         for d in ch_da.dims
                         if d not in ("chain", "draw") and (grid_dim is None or d != grid_dim)
                     ]
+                    original_spend_grid = None
+                    original_spend_scale = None
+                    original_spend_unavailable_reason = "channel_scale_unavailable"
                     if panel_dims:
+                        original_spend_unavailable_reason = "panel_aggregate"
                         ch_da = ch_da.sum(dim=panel_dims)
+                    elif not has_grid_coordinate:
+                        original_spend_unavailable_reason = "grid_coordinate_unavailable"
+                    elif channel_scales is not None:
+                        try:
+                            scale = float(channel_scales.sel(channel=ch).item())
+                        except (KeyError, TypeError, ValueError):
+                            scale = 0.0
+                        if np.isfinite(scale) and scale > 0:
+                            original_grid = [float(x_vals[i]) * scale for i in selected_indices]
+                            if all(np.isfinite(original_grid)):
+                                original_spend_grid = original_grid
+                                original_spend_scale = scale
+                                original_spend_unavailable_reason = None
 
                     reduce_dims = [d for d in ch_da.dims if d in ("chain", "draw")]
                     if reduce_dims:
@@ -829,6 +865,7 @@ class PyMCMarketingAdapter:
                         upper_vals = [round(float(v), 4) for v in q97.values.flatten()[: len(sub_x)]]
 
                     max_resp = round(float(np.nanmax(med_vals)), 4) if med_vals else 0.0
+                    half_spend_original = None
                     if is_no_sat:
                         half_spend = None
                         half_details = {
@@ -843,6 +880,8 @@ class PyMCMarketingAdapter:
                                 half_idx = idx
                                 break
                         half_spend = sub_x[half_idx] if sub_x else 0.0
+                        if original_spend_grid:
+                            half_spend_original = original_spend_grid[half_idx]
                         half_details = {
                             "applicable": True,
                             "reason": "model_has_saturation_transform",
@@ -853,19 +892,26 @@ class PyMCMarketingAdapter:
                     hist_min = 0.0
                     hist_max = 0.0
                     hist_p95 = 0.0
-                    if hasattr(model, "X") and hasattr(model.X, "columns") and str(ch) in model.X.columns:
-                        col_s = pd.to_numeric(model.X[str(ch)], errors="coerce").fillna(0)
+                    history = getattr(model, "X", None)
+                    has_history = isinstance(history, pd.DataFrame) and str(ch) in history.columns
+                    if has_history:
+                        col_s = pd.to_numeric(history[str(ch)], errors="coerce").fillna(0)
                         pos_s = col_s[col_s > 0]
                         n_nonzero = len(pos_s)
                         hist_min = round(float(pos_s.min()), 2) if n_nonzero > 0 else 0.0
                         hist_max = round(float(col_s.max()), 2)
                         hist_p95 = round(float(col_s.quantile(0.95)), 2)
 
-                    max_sub_x = max(sub_x) if sub_x else 0.0
-                    if n_nonzero == 0:
+                    if not has_history:
+                        support_class = "not_comparable"
+                        prior_dominated = True
+                    elif n_nonzero == 0:
                         support_class = "no_empirical_support"
                         prior_dominated = True
-                    elif max_sub_x > (hist_max * 1.5 if hist_max > 0 else 0):
+                    elif not original_spend_grid:
+                        support_class = "not_comparable"
+                        prior_dominated = True
+                    elif max(original_spend_grid) > float(col_s.max()) * 1.5:
                         support_class = "extrapolated"
                         prior_dominated = False
                     elif n_nonzero < 10:
@@ -877,11 +923,17 @@ class PyMCMarketingAdapter:
 
                     channel_curves[str(ch)] = {
                         "spend_grid": sub_x,
+                        "spend_grid_units": "model_scaled" if has_grid_coordinate else "index",
+                        "original_spend_grid": original_spend_grid,
+                        "original_spend_scale": original_spend_scale,
+                        "original_spend_unavailable_reason": original_spend_unavailable_reason,
+                        "response_units": "original_target",
                         "median_response": med_vals,
                         "lower_94": lower_vals,
                         "upper_94": upper_vals,
                         "max_response_median": max_resp,
                         "half_saturation_spend": half_spend,
+                        "half_saturation_spend_original": half_spend_original,
                         "half_saturation_details": half_details,
                         "n_nonzero_periods": n_nonzero,
                         "historical_spend_min": hist_min,
@@ -1298,6 +1350,100 @@ class PyMCMarketingAdapter:
     @staticmethod
     def _json_scalar(value):
         return value.item() if hasattr(value, "item") else value
+
+    def predict_mmm(
+        self,
+        model,
+        future_df: pd.DataFrame,
+        *,
+        hdi_prob: float = 0.90,
+        include_last_observations: bool = True,
+        random_seed: int = 42,
+    ) -> dict[str, Any]:
+        """Run posterior predictive forecasting on an already-fitted PyMC-Marketing MMM."""
+        pp = model.sample_posterior_predictive(
+            X=future_df,
+            extend_idata=False,
+            combined=True,
+            include_last_observations=include_last_observations,
+            random_seed=random_seed,
+        )
+        if "y_original_scale" in pp:
+            target_var = "y_original_scale"
+            da = pp[target_var]
+        else:
+            raise DomainError(
+                "MISSING_ORIGINAL_SCALE",
+                "Posterior predictive output lacks 'y_original_scale'; refusing to return scaled target values",
+                evidence={"available_variables": list(pp.data_vars)},
+                next_action="Ensure the fitted MMM produces original-scale posterior predictive outputs.",
+            )
+
+        if "chain" in da.dims and "draw" in da.dims:
+            da = da.stack(sample=("chain", "draw"))
+
+        date_col = getattr(model, "date_column", "date")
+        date_dim = "date" if "date" in da.dims else date_col
+        panel_dims = list(getattr(model, "dims", ()) or ())
+        expected_dims = {"sample", date_dim, *panel_dims}
+        if set(da.dims) != expected_dims or not all(dim in da.coords for dim in [date_dim, *panel_dims]):
+            raise DomainError(
+                "POSTERIOR_PREDICTIVE_FAILED",
+                "Forecast dimensions or coordinates do not match the fitted model.",
+            )
+        expected_dates = pd.DatetimeIndex(pd.to_datetime(future_df[date_col].unique())).sort_values()
+        actual_dates = pd.DatetimeIndex(pd.to_datetime(da.coords[date_dim].values))
+        if actual_dates.has_duplicates or not actual_dates.sort_values().equals(expected_dates):
+            raise DomainError(
+                "POSTERIOR_PREDICTIVE_FAILED",
+                "Forecast dates do not match the requested periods.",
+            )
+        for dim in panel_dims:
+            actual = pd.Index(da.coords[dim].values)
+            expected = pd.Index(future_df[dim].unique())
+            if actual.has_duplicates or set(actual) != set(expected):
+                raise DomainError(
+                    "POSTERIOR_PREDICTIVE_FAILED",
+                    f"Forecast coordinates for '{dim}' do not match the requested panel.",
+                )
+        if da.size == 0 or not np.isfinite(da.to_numpy()).all():
+            raise DomainError("NON_FINITE_POSTERIOR", "Forecast samples are empty or non-finite.")
+
+        da = da.sortby(date_dim)
+        # Aggregate each posterior draw, never a sum of interval endpoints.
+        agg = da.sum(dim=panel_dims) if panel_dims else da
+        arr = agg.transpose(date_dim, "sample").to_numpy()
+        totals = arr.sum(axis=0)
+        if not np.isfinite(totals).all() or not np.isfinite(arr).all():
+            raise DomainError("NON_FINITE_POSTERIOR", "Forecast aggregation produced non-finite values.")
+        alpha = (1.0 - hdi_prob) / 2.0
+        lower_q = alpha
+        upper_q = 1.0 - alpha
+        periods = [
+            {
+                "date": date.strftime("%Y-%m-%d"),
+                "mean": float(np.mean(arr[idx])),
+                "median": float(np.median(arr[idx])),
+                "hdi_low": float(np.quantile(arr[idx], lower_q)),
+                "hdi_high": float(np.quantile(arr[idx], upper_q)),
+            }
+            for idx, date in enumerate(expected_dates)
+        ]
+
+        return {
+            "target_variable": target_var,
+            "scale": "original",
+            "interval_method": "equal_tailed_quantile",
+            "effective_sample_count": int(totals.shape[0]),
+            "hdi_prob": hdi_prob,
+            "periods": periods,
+            "total_forecast": {
+                "mean": float(np.mean(totals)),
+                "median": float(np.median(totals)),
+                "hdi_low": float(np.quantile(totals, lower_q)),
+                "hdi_high": float(np.quantile(totals, upper_q)),
+            },
+        }
 
     def _small_summary(self, obj):
         if hasattr(obj, "to_array"):
