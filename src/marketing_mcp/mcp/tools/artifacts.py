@@ -156,7 +156,7 @@ def register_artifacts_tools(mcp, app: Application, context_provider=None) -> No
         conn = getattr(getattr(app.persistence, "metadata", None), "conn", None)
         # Remote tenant admins may collect only their own artifact namespace.
         namespace = None
-        if principal.auth_type != "stdio":
+        if principal is not None and principal.auth_type != "stdio":
             namespace = app.artifacts._namespace(principal.subject, principal.tenant_id)
         # Delegate to app.artifacts.cleanup_storage
         report = app.artifacts.cleanup_storage(

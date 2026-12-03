@@ -93,6 +93,7 @@ class StorageGarbageCollector:
                         yield path
 
         def collect_protected(current_iso: str) -> tuple[set[str], set[str], list[str]]:
+            assert self.metadata_conn is not None
             uris: set[str] = set()
             digests: set[str] = set()
             expired: list[str] = []

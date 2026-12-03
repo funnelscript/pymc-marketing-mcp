@@ -89,11 +89,14 @@ class SupabaseAuthClient:
             code = "CONFLICT" if "already registered" in msg.lower() else "INPUT_INVALID"
             raise DomainError(code, msg)
 
-        user_obj = data.get("user") if isinstance(data.get("user"), dict) else data
+        raw_user = data.get("user")
+        user_obj: dict[str, Any] = raw_user if isinstance(raw_user, dict) else data
         user_id = str(user_obj.get("id") or "")
         user_email = str(user_obj.get("email") or email).strip().lower()
-        meta = user_obj.get("user_metadata") if isinstance(user_obj.get("user_metadata"), dict) else {}
-        session = data.get("session") if isinstance(data.get("session"), dict) else {}
+        raw_meta = user_obj.get("user_metadata")
+        meta: dict[str, Any] = raw_meta if isinstance(raw_meta, dict) else {}
+        raw_session = data.get("session")
+        session: dict[str, Any] = raw_session if isinstance(raw_session, dict) else {}
         access_token = session.get("access_token") or data.get("access_token")
         confirmed = bool(user_obj.get("email_confirmed_at") or user_obj.get("confirmed_at") or access_token)
         return SupabaseUser(
@@ -119,10 +122,12 @@ class SupabaseAuthClient:
             msg = _extract_supabase_error(data, "Invalid email or password.")
             raise DomainError("AUTH_REQUIRED", msg)
 
-        user_obj = data.get("user") if isinstance(data.get("user"), dict) else {}
+        raw_user = data.get("user")
+        user_obj: dict[str, Any] = raw_user if isinstance(raw_user, dict) else {}
         user_id = str(user_obj.get("id") or "")
         user_email = str(user_obj.get("email") or email).strip().lower()
-        meta = user_obj.get("user_metadata") if isinstance(user_obj.get("user_metadata"), dict) else {}
+        raw_meta = user_obj.get("user_metadata")
+        meta: dict[str, Any] = raw_meta if isinstance(raw_meta, dict) else {}
         return SupabaseUser(
             id=user_id,
             email=user_email,
@@ -146,7 +151,8 @@ class SupabaseAuthClient:
         if resp.status_code >= 400 or not data.get("email"):
             msg = _extract_supabase_error(data, "Invalid or expired Supabase session.")
             raise DomainError("AUTH_REQUIRED", msg)
-        meta = data.get("user_metadata") if isinstance(data.get("user_metadata"), dict) else {}
+        raw_meta = data.get("user_metadata")
+        meta: dict[str, Any] = raw_meta if isinstance(raw_meta, dict) else {}
         user_email = str(data["email"]).strip().lower()
         return SupabaseUser(
             id=str(data.get("id") or ""),

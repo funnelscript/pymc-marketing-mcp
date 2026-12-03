@@ -5,10 +5,10 @@ from __future__ import annotations
 import logging
 import re
 import threading
-from typing import Any
+from typing import Any, cast
 
 import psycopg
-from psycopg.rows import dict_row
+from psycopg.rows import DictRow, dict_row
 
 from marketing_mcp.credentials.sqlite_repository import SQLiteCredentialRepository
 from marketing_mcp.errors import DomainError
@@ -96,17 +96,20 @@ class _PgConnProxy:
         self.row_factory: Any = None
         self.in_transaction = False
 
-    def _connect(self) -> psycopg.Connection[dict[str, Any]]:
+    def _connect(self) -> psycopg.Connection[DictRow]:
         # prepare_threshold=None disables server-side prepared statements for PgBouncer / Supabase Pooler (port 6543).
-        return psycopg.connect(
-            self._dsn,
-            autocommit=False,
-            prepare_threshold=None,
-            row_factory=dict_row,
-            connect_timeout=10,
+        return cast(
+            psycopg.Connection[DictRow],
+            psycopg.connect(
+                self._dsn,
+                autocommit=False,
+                prepare_threshold=None,
+                row_factory=cast(Any, dict_row),
+                connect_timeout=10,
+            ),
         )
 
-    def _ensure_conn(self) -> psycopg.Connection[dict[str, Any]]:
+    def _ensure_conn(self) -> psycopg.Connection[DictRow]:
         if self._conn.closed:
             if self.in_transaction:
                 raise psycopg.OperationalError("PostgreSQL transaction connection was lost")
@@ -128,7 +131,7 @@ class _PgConnProxy:
                 conn = self._ensure_conn()
                 if conn.info.transaction_status == psycopg.pq.TransactionStatus.INERROR:
                     raise psycopg.OperationalError("PostgreSQL transaction requires rollback")
-                cur = conn.execute(pg_sql, pg_params)
+                cur = conn.execute(cast(Any, pg_sql), pg_params)
                 self.in_transaction = True
                 return _PgCursorProxy(cur)
             except (psycopg.OperationalError, psycopg.InterfaceError):
@@ -151,7 +154,7 @@ class _PgConnProxy:
                 s = stmt.strip()
                 if s:
                     self.in_transaction = True
-                    conn.execute(s)
+                    conn.execute(cast(Any, s))
 
     def commit(self) -> None:
         with self._lock:
@@ -416,8 +419,8 @@ class PostgresPersistenceBackend:
         try:
             conn = _PgConnProxy(shared_sql_url)
             ensure_postgres_schema(conn)
-            self.metadata = SQLiteMetadataStore(conn)
-            self.jobs = PostgresJobRepository(conn, lock=conn._lock)
+            self.metadata = SQLiteMetadataStore(cast(Any, conn))
+            self.jobs = PostgresJobRepository(cast(Any, conn), lock=conn._lock)
             self.credentials = SQLiteCredentialRepository(conn)
         except (psycopg.OperationalError, psycopg.InterfaceError):
             if conn is not None:
