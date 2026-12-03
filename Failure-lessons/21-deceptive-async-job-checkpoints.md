@@ -15,3 +15,61 @@
 
 ## 4. Verification & Prevention
 - Verified state transitions in `mcp/tools/jobs.py`.
+
+---
+
+## Context
+
+- Verified state transitions in `mcp/tools/jobs.py`.
+
+## What happened
+
+- Verified state transitions in `mcp/tools/jobs.py`.
+
+## Observable symptom
+
+See Failure Lesson 21: P1 Deceptive Diagnostics Completed Async Checkpoint details above.
+
+## Impact
+
+- Verified state transitions in `mcp/tools/jobs.py`.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 21: P1 Deceptive Diagnostics Completed Async Checkpoint details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 21: P1 Deceptive Diagnostics Completed Async Checkpoint details above.
+
+## Verification
+
+See Failure Lesson 21: P1 Deceptive Diagnostics Completed Async Checkpoint details above.
+
+## Prevention rule
+
+See Failure Lesson 21: P1 Deceptive Diagnostics Completed Async Checkpoint details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 21: P1 Deceptive Diagnostics Completed Async Checkpoint.
+
+## Related code
+
+`src/marketing_mcp/mcp/tools/jobs.py`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

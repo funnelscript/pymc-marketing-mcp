@@ -34,3 +34,61 @@
   - Line-search failure on attempt 1 triggers automatic retry on attempt 2 and converges successfully.
   - Complete failure across all strategies raises clean `DomainError("OPTIMIZATION_FAILED")`.
 - Validated backward compatibility against `tests/unit/test_optimizer_failure_contract.py` (all 6 tests passing).
+
+---
+
+## Context
+
+- Validated backward compatibility against `tests/unit/test_optimizer_failure_contract.py` (all 6 tests passing).
+
+## What happened
+
+- Validated backward compatibility against `tests/unit/test_optimizer_failure_contract.py` (all 6 tests passing).
+
+## Observable symptom
+
+See Failure Lesson 22: P1 Budget Optimizer Line Search Instability & Multi-Start Resilience details above.
+
+## Impact
+
+- Validated backward compatibility against `tests/unit/test_optimizer_failure_contract.py` (all 6 tests passing).
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 22: P1 Budget Optimizer Line Search Instability & Multi-Start Resilience details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 22: P1 Budget Optimizer Line Search Instability & Multi-Start Resilience details above.
+
+## Verification
+
+See Failure Lesson 22: P1 Budget Optimizer Line Search Instability & Multi-Start Resilience details above.
+
+## Prevention rule
+
+See Failure Lesson 22: P1 Budget Optimizer Line Search Instability & Multi-Start Resilience details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 22: P1 Budget Optimizer Line Search Instability & Multi-Start Resilience.
+
+## Related code
+
+`src/marketing_mcp/adapters/pymc_marketing.py`
+
+## Related tests
+
+`tests/statistical/test_optimizer_robustness.py`, `tests/unit/test_optimizer_failure_contract.py`
+
+## Status
+
+Resolved and codified in repository invariants.

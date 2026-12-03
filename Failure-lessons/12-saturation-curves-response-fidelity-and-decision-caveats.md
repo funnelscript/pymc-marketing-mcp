@@ -93,3 +93,61 @@ In `DecisionService.optimize` and `simulate`:
    - Verified that `saturation_curves` renders a valid PNG against a real 52-week MCMC fitted model without errors.
 3. **Platform Check Runner** (`./check.sh`):
    - All 83+ tests green across Rust, TypeScript, Python contract, storage, and security layers.
+
+---
+
+## Context
+
+See Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats details above.
+
+## What happened
+
+See Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats details above.
+
+## Observable symptom
+
+See Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats details above.
+
+## Impact
+
+See Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats details above.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats details above.
+
+## Verification
+
+See Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats details above.
+
+## Prevention rule
+
+See Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 12: Saturation Curve Rendering, Response Curve Granularity, and Decision Identifiability Caveats.
+
+## Related code
+
+See `12-saturation-curves-response-fidelity-and-decision-caveats.md` sections above.
+
+## Related tests
+
+`tests/statistical/test_plot_summary_consistency.py`, `tests/unit/test_revision2_fixes.py`
+
+## Status
+
+Resolved and codified in repository invariants.

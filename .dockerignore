@@ -28,6 +28,13 @@ metadata.db
 metadata.db-journal
 graphify-out
 .DS_Store
+.agents/
+.anti-slop/
+Failure-lessons/
+docs/
+tests/
+scripts/
 dashboard/node_modules
+dashboard/src/
 !dashboard/dist
 !dashboard/dist/**

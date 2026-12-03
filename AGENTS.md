@@ -5,11 +5,11 @@ Decision-safe MCP interface over PyMC-Marketing for Bayesian marketing science
 > 🚨 **UNBREAKABLE OPERATIONAL INVARIANT: SOLE ACTIVE REPOSITORY LAW**
 > 
 > **THIS IS THE ONLY ACTIVE REPOSITORY LOCALLY AND REMOTELY ACROSS THE PROJECT:**
-> 👉 **`https://github.com/imMamdouhaboammar/pymc-marketing-mcp`**
+> 👉 **`https://github.com/funnelscript/pymc-marketing-mcp`**
 > 
 > - Every git commit, PR, and remote push MUST be executed within this repository.
 > - Pushing to any other repository (such as `pymc-marketing-platform`) is strictly forbidden.
-> - Always verify `git remote -v` points to `imMamdouhaboammar/pymc-marketing-mcp.git`.
+> - Always verify `git remote -v` points to `funnelscript/pymc-marketing-mcp.git`.
 
 Supported runtime: Python `>=3.12,<3.14` (3.12 and 3.13). The Ruff `py311` target is a lint/parser compatibility setting, not the declared runtime support floor
 
@@ -187,10 +187,48 @@ All real-world post-mortems, architectural bug fixes, and engineering memory inv
 - Remote Security, OAuth & Credential Authority: lessons 01, 02, 16, 23, 36, 43, 57
 - Release Integrity, CI Status Checks & Quality Gates: lessons 41, 42, 44, 48, 50, 56, 58, 60
 
+
+### Registered failure lesson files
+
+| Lesson 1 | Lesson 2 | Lesson 3 | Lesson 4 |
+| :--- | :--- | :--- | :--- |
+| `Failure-lessons/01-fail-closed-anonymous-http-binding.md` | `Failure-lessons/02-fastmcp-async-worker-context-decoupling.md` | `Failure-lessons/03-gcs-fuse-posix-hardlink-incompatibility.md` | `Failure-lessons/04-relative-ingest-path-resolution-boundary.md` |
+| `Failure-lessons/05-netcdf-materialization-file-write-omission.md` | `Failure-lessons/06-bayesian-rfm-domain-invariants.md` | `Failure-lessons/07-remote-client-sandbox-data-ingestion.md` | `Failure-lessons/08-large-artifact-streaming-and-ram-limits.md` |
+| `Failure-lessons/09-mcp-call-collapse-and-intermediate-checkpointing.md` | `Failure-lessons/10-state-recovery-and-crash-resumption.md` | `Failure-lessons/11-artifact-sandbox-push-and-server-garbage-collection.md` | `Failure-lessons/12-saturation-curves-response-fidelity-and-decision-caveats.md` |
+| `Failure-lessons/13-native-rust-acceleration-pyo3-and-mcmc-gatekeeper.md` | `Failure-lessons/14-pyo3-major-version-breaking-api-changes.md` | `Failure-lessons/15-universal-mcp-agent-transport-interop.md` | `Failure-lessons/16-artifact-export-credential-leakage.md` |
+| `Failure-lessons/17-dataset-ingestion-ssrf-and-memory-exhaustion.md` | `Failure-lessons/18-silent-sqlite-cleanup-syntax-error.md` | `Failure-lessons/19-job-recovery-unhandled-exceptions.md` | `Failure-lessons/20-daily-time-series-continuity-gaps.md` |
+| `Failure-lessons/21-deceptive-async-job-checkpoints.md` | `Failure-lessons/22-budget-optimizer-line-search-instability.md` | `Failure-lessons/23-default-tenant-metadata-leakage.md` | `Failure-lessons/24-prior-sensitivity-contract-fidelity.md` |
+| `Failure-lessons/25-remote-dataset-content-type-verification.md` | `Failure-lessons/26-adversarial-harsh-regression-matrix.md` | `Failure-lessons/27-silent-rust-exclusion-in-production-packaging.md` | `Failure-lessons/28-statistical-authority-duplication-and-fallback-attribute-error.md` |
+| `Failure-lessons/29-pseudonative-serialization-roundtrip-penalty.md` | `Failure-lessons/30-unconnected-edge-accelerators-and-llm-token-bloat.md` | `Failure-lessons/31-mcp-protocol-inversion-and-admission-boundary.md` | `Failure-lessons/32-deceptive-cancellation-and-orphan-compute-fence.md` |
+| `Failure-lessons/33-pyo3-build-in-rust-slim-missing-python-interpreter.md` | `Failure-lessons/34-dockerfile-posix-sh-process-substitution-syntax-error.md` | `Failure-lessons/35-fictional-crypto-acceleration-and-streaming-claims.md` | `Failure-lessons/36-rate-limiter-choke-on-high-throughput-benchmarks.md` |
+| `Failure-lessons/37-macos-pyo3-linker-symbol-resolution-and-virtualenv.md` | `Failure-lessons/38-dual-parse-protocol-boundary-and-typed-contracts.md` | `Failure-lessons/39-statistical-test-assertion-drift-and-budget-conservation.md` | `Failure-lessons/40-multi-virtualenv-submodule-import-collision.md` |
+| `Failure-lessons/41-phantom-open-issue-accumulation-vs-branch-landing-drift.md` | `Failure-lessons/42-private-repo-branch-protection-api-entitlement-boundary.md` | `Failure-lessons/43-release-evidence-environment-allowlist-hygiene.md` | `Failure-lessons/44-exact-candidate-sha-binding-and-single-build-promotion.md` |
+| `Failure-lessons/45-multidimensional-allocation-normalization.md` | `Failure-lessons/46-bogus-provenance-acceptance-on-uncalibrated-confidence.md` | `Failure-lessons/47-conflation-of-media-response-and-customer-acquisition-cohorts.md` | `Failure-lessons/48-registry-negative-guards-and-rfc-gated-objectives.md` |
+| `Failure-lessons/49-boundary-overlap-in-text-replacement-code-modifications.md` | `Failure-lessons/50-pre-push-quality-gate-bounded-execution-drift.md` | `Failure-lessons/51-resource-bound-recovery-and-lifecycle-reset.md` | `Failure-lessons/52-composite-workspace-git-remote-misdirection.md` |
+| `Failure-lessons/53-positional-parameter-inspection-and-worker-dispatch.md` | `Failure-lessons/54-atomic-operation-admission-and-canonical-scoping.md` | `Failure-lessons/55-evaluator-schema-fidelity-and-contract-alignment.md` | `Failure-lessons/56-deterministic-contract-injection-for-stochastic-failure-gates.md` |
+| `Failure-lessons/57-desktop-keychain-hang-in-headless-agentic-subshells.md` | `Failure-lessons/58-automated-security-patch-container-linter-compliance.md` | `Failure-lessons/59-frontend-accessibility-wcag-compliance-in-analytical-dashboards.md` | `Failure-lessons/60-programmatic-branch-protection-ci-status-check-binding.md` |
+| `Failure-lessons/61-mcmc-posterior-sampler-step-size-calibration-across-cpu-architectures.md` | `Failure-lessons/62-period-by-period-reconciliation-vs-grand-total-conservation.md` | `Failure-lessons/63-fallback-response-fabrication-in-cohort-accounting.md` | `Failure-lessons/64-unvalidated-financial-assumptions-in-decision-builders.md` |
+| `Failure-lessons/api-contracts.md` | `Failure-lessons/model-registry.md` | `Failure-lessons/panel-mmm.md` | `Failure-lessons/statistical-workflows.md` |
+
 ## Release claim rule
 
 Before calling work production-ready, release-ready, M4-complete or equivalent, verify that `docs/release-evidence/` contains generated evidence for the exact commit and that the required CI/security/statistical/recovery/agent gates are green
 
 If that evidence is absent, describe the implementation and remaining blockers without promoting the maturity label
 
+<!-- gate0-preflight:start -->
+## Gate 0 Preflight & Engineering Invariants
+1. **The GitHub-First Remote Diff Invariant (GitHub >> Local >> GitHub):** Before modifying ANY file in a git repository with an upstream remote, the agent MUST NOT make blind local edits. Always verify remote status (`git fetch && git diff HEAD..@{u} -- <file>`) and reconcile (`git pull --rebase`) before modifying code to prevent clobbering remote work. Details in `Failure-lessons/remote-diff-guard.md`.
+2. **The Deterministic PreToolUse & High-Priority Placement Invariant:** Agent lifecycle hooks must enforce physical admission gates (`decision: deny` on PreToolUse) rather than passive advisory logging; critical behavioral invariants must reside within high-priority context to guarantee zero-truncation context ingestion. Details in `Failure-lessons/passive-hook-weakness.md`.
+3. **The Autonomous Capability & Tool Routing Invariant:** The user will NOT explicitly mention, tag, or @mention skills or MCP tools. The agent MUST autonomously infer the domain from user intent, execute auto-assigned specialist capabilities, and invoke native MCPs/CLIs directly before writing code. Details in `Failure-lessons/autonomous-routing-discipline.md`.
+4. **The Non-Interactive Automation Invariant:** All unattended scripts, git operations, and background tasks must execute with non-interactive flags (`--yes`, `-f`, `git branch -D`, or `input=''`) to prevent process deadlocks on standard input prompts. Details in `Failure-lessons/interactive-script-background-hang.md`.
+<!-- gate0-preflight:end -->
 
+<!-- anti-slop-engineering:start -->
+## anti-slop-engineering
+Follow Anti-Slop Engineering standards, Google SRE Discipline (KISS, DRY, YAGNI, Fix Issues at Scale), and clean-room gates:
+- `anti-slop-engineering`: `.agents/skills/anti-slop-engineering/SKILL.md`
+Before concluding tasks, verify diff triage: `bunx anti-slop-engineering diff --base HEAD` (or `check --base HEAD`).
+For multi-guard verification, run: `bunx anti-slop-engineering audit --base HEAD`.
+To update anti-slop-engineering across all agents: `bunx anti-slop-engineering update`.
+<!-- anti-slop-engineering:end -->

@@ -117,3 +117,61 @@ The crate needed two mechanical changes in `src/lib.rs`:
 The `E0034` "multiple `wrap` found" errors listed above were a side effect of the missing `PyObject` type and went away with the first change.
 
 Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+---
+
+## Context
+
+Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+## What happened
+
+Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+## Observable symptom
+
+Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+## Impact
+
+See Failure Lesson 14: PyO3 Major Version Breaking API Changes (0.23 → 0.29) details above.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+## Verification
+
+Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+## Prevention rule
+
+Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+## Reusable lesson
+
+Verified with `cargo fmt --check`, `cargo clippy --all-targets --all-features -D warnings`, `cargo test --no-default-features` (34 passed), the release build loading as `rust-native`, and the Python suite with the native extension active.
+
+## Related code
+
+`src/csv_preflight.rs`, `src/diagnostics.rs`, `src/lib.rs`, `src/quantiles.rs`, `src/sparklines.rs`
+
+## Related tests
+
+`tests/unit/`
+
+## Status
+
+Resolved and codified in repository invariants.

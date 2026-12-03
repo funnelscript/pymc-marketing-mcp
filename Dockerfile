@@ -86,7 +86,7 @@ LABEL org.opencontainers.image.title="pymc-marketing-mcp" \
       org.opencontainers.image.description="Decision-safe MCP server for Bayesian marketing science" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \
-      org.opencontainers.image.source="https://github.com/imMamdouhaboammar/pymc-marketing-mcp" \
+      org.opencontainers.image.source="https://github.com/funnelscript/pymc-marketing-mcp" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 EXPOSE 8080

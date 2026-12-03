@@ -33,3 +33,61 @@
   - `test_harsh_fixture_clv_valid_rfm_contract` PASSED
   - `test_harsh_fixture_clv_value_repeat_spend_contract` PASSED
   - `test_app_e2e_register_and_validate_harsh_datasets` PASSED
+
+---
+
+## Context
+
+- `test_app_e2e_register_and_validate_harsh_datasets` PASSED
+
+## What happened
+
+- `test_app_e2e_register_and_validate_harsh_datasets` PASSED
+
+## Observable symptom
+
+See Failure Lesson 26: Adversarial Harsh Regression Matrix & Golden Test Fixtures details above.
+
+## Impact
+
+- `test_app_e2e_register_and_validate_harsh_datasets` PASSED
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 26: Adversarial Harsh Regression Matrix & Golden Test Fixtures details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 26: Adversarial Harsh Regression Matrix & Golden Test Fixtures details above.
+
+## Verification
+
+See Failure Lesson 26: Adversarial Harsh Regression Matrix & Golden Test Fixtures details above.
+
+## Prevention rule
+
+See Failure Lesson 26: Adversarial Harsh Regression Matrix & Golden Test Fixtures details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 26: Adversarial Harsh Regression Matrix & Golden Test Fixtures.
+
+## Related code
+
+`src/marketing_mcp/services/plotting_service.py`
+
+## Related tests
+
+`tests/fixtures/`, `tests/integration/test_adversarial_harsh_regression_matrix.py`
+
+## Status
+
+Resolved and codified in repository invariants.

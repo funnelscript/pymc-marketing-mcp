@@ -2,14 +2,14 @@
 
 This document provides the configuration required for **[app.coderabbit.ai/code/environments](https://app.coderabbit.ai/code/environments)** for:
 
-👉 **`imMamdouhaboammar/pymc-marketing-mcp`**
+👉 **`funnelscript/pymc-marketing-mcp`**
 
 ---
 
 ## 1. Environment Details
 
 * **Name**: `PyMC Marketing MCP Environment`
-* **Assigned Repositories**: `imMamdouhaboammar/pymc-marketing-mcp`
+* **Assigned Repositories**: `funnelscript/pymc-marketing-mcp`
 
 ---
 

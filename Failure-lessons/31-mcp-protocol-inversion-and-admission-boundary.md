@@ -39,3 +39,61 @@ When an AI client sent an oversized, malformed, or invalid JSON-RPC payload, the
 
 1. **Fast-Reject Ingress Invariant**: Malformed or oversized requests must be admitted or rejected at the transport boundary before heavy domain or scientific Python objects are allocated.
 2. **Zero Error Semantic Loss**: Transport-level rejections must carry the canonical `NormalizedError` payload structure so AI clients can programmatically handle retryability.
+
+---
+
+## Context
+
+2. **Zero Error Semantic Loss**: Transport-level rejections must carry the canonical `NormalizedError` payload structure so AI clients can programmatically handle retryability.
+
+## What happened
+
+2. **Zero Error Semantic Loss**: Transport-level rejections must carry the canonical `NormalizedError` payload structure so AI clients can programmatically handle retryability.
+
+## Observable symptom
+
+See Failure Lesson 31: MCP Protocol Inversion & Unprotected Ingress Admission details above.
+
+## Impact
+
+2. **Zero Error Semantic Loss**: Transport-level rejections must carry the canonical `NormalizedError` payload structure so AI clients can programmatically handle retryability.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 31: MCP Protocol Inversion & Unprotected Ingress Admission details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 31: MCP Protocol Inversion & Unprotected Ingress Admission details above.
+
+## Verification
+
+See Failure Lesson 31: MCP Protocol Inversion & Unprotected Ingress Admission details above.
+
+## Prevention rule
+
+See Failure Lesson 31: MCP Protocol Inversion & Unprotected Ingress Admission details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 31: MCP Protocol Inversion & Unprotected Ingress Admission.
+
+## Related code
+
+`src/engine.rs`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

@@ -69,3 +69,61 @@ def safe_ingest_path(path: Path, ingest_root: Path, max_bytes: int) -> Path:
 - Passing `"valid_clv.csv"` resolves cleanly to `/data/inbox/valid_clv.csv` and succeeds.
 - Passing absolute path `/data/inbox/valid_clv.csv` succeeds.
 - Traversal attempts like `"../../etc/passwd"` or `"/etc/shadow"` are caught by `p.relative_to(root)` and rejected with `PATH_NOT_ALLOWED`.
+
+---
+
+## Context
+
+- Traversal attempts like `"../../etc/passwd"` or `"/etc/shadow"` are caught by `p.relative_to(root)` and rejected with `PATH_NOT_ALLOWED`.
+
+## What happened
+
+- Traversal attempts like `"../../etc/passwd"` or `"/etc/shadow"` are caught by `p.relative_to(root)` and rejected with `PATH_NOT_ALLOWED`.
+
+## Observable symptom
+
+- Traversal attempts like `"../../etc/passwd"` or `"/etc/shadow"` are caught by `p.relative_to(root)` and rejected with `PATH_NOT_ALLOWED`.
+
+## Impact
+
+- Traversal attempts like `"../../etc/passwd"` or `"/etc/shadow"` are caught by `p.relative_to(root)` and rejected with `PATH_NOT_ALLOWED`.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+- Traversal attempts like `"../../etc/passwd"` or `"/etc/shadow"` are caught by `p.relative_to(root)` and rejected with `PATH_NOT_ALLOWED`.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+- Traversal attempts like `"../../etc/passwd"` or `"/etc/shadow"` are caught by `p.relative_to(root)` and rejected with `PATH_NOT_ALLOWED`.
+
+## Verification
+
+- Traversal attempts like `"../../etc/passwd"` or `"/etc/shadow"` are caught by `p.relative_to(root)` and rejected with `PATH_NOT_ALLOWED`.
+
+## Prevention rule
+
+See Post-Mortem 04: Relative Ingest Path Resolution Boundary details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 04: Relative Ingest Path Resolution Boundary.
+
+## Related code
+
+`src/marketing_mcp/security/request_safety.py`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved & Verified

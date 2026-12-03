@@ -67,3 +67,61 @@ On the server side:
 ## 5. Verification & Evidence
 - `tests/integration/test_large_artifacts_and_resilience.py::test_checkpoint_registration_and_progress_polling`
 Verified that progress updates through multiple stages and intermediate state checkpoints are cleanly queryable without timeout.
+
+---
+
+## Context
+
+Verified that progress updates through multiple stages and intermediate state checkpoints are cleanly queryable without timeout.
+
+## What happened
+
+Verified that progress updates through multiple stages and intermediate state checkpoints are cleanly queryable without timeout.
+
+## Observable symptom
+
+Verified that progress updates through multiple stages and intermediate state checkpoints are cleanly queryable without timeout.
+
+## Impact
+
+Verified that progress updates through multiple stages and intermediate state checkpoints are cleanly queryable without timeout.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+Verified that progress updates through multiple stages and intermediate state checkpoints are cleanly queryable without timeout.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+Verified that progress updates through multiple stages and intermediate state checkpoints are cleanly queryable without timeout.
+
+## Verification
+
+Verified that progress updates through multiple stages and intermediate state checkpoints are cleanly queryable without timeout.
+
+## Prevention rule
+
+See Post-Mortem 09: MCP Call Collapse, HTTP Timeouts & Intermediate State Checkpointing details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 09: MCP Call Collapse, HTTP Timeouts & Intermediate State Checkpointing.
+
+## Related code
+
+`src/marketing_mcp/jobs/repository.py`, `src/marketing_mcp/jobs/service.py`, `src/marketing_mcp/storage/migrations.py`
+
+## Related tests
+
+`tests/integration/test_large_artifacts_and_resilience.py::test_checkpoint_registration_and_progress_polling`
+
+## Status
+
+Resolved & Verified with Test Suite

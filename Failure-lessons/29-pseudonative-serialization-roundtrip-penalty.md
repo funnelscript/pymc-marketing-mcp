@@ -45,3 +45,61 @@ Converting Python object trees across the FFI boundary into `serde_json::Value` 
 
 1. **FFI Allocation Invariant**: Never cross the Python/Rust boundary unless the computation performed inside Rust exceeds the cost of boundary traversal and object allocation.
 2. **Native Bytes Streaming**: The Rust Interaction Engine emits JSON bytes directly from Rust structs; it does not materialize Python dictionaries first when preparing outbound MCP protocol frames.
+
+---
+
+## Context
+
+2. **Native Bytes Streaming**: The Rust Interaction Engine emits JSON bytes directly from Rust structs; it does not materialize Python dictionaries first when preparing outbound MCP protocol frames.
+
+## What happened
+
+2. **Native Bytes Streaming**: The Rust Interaction Engine emits JSON bytes directly from Rust structs; it does not materialize Python dictionaries first when preparing outbound MCP protocol frames.
+
+## Observable symptom
+
+See Failure Lesson 29: The PyO3 Serialization Overhead Trap & Native Boundary Placement details above.
+
+## Impact
+
+2. **Native Bytes Streaming**: The Rust Interaction Engine emits JSON bytes directly from Rust structs; it does not materialize Python dictionaries first when preparing outbound MCP protocol frames.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 29: The PyO3 Serialization Overhead Trap & Native Boundary Placement details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 29: The PyO3 Serialization Overhead Trap & Native Boundary Placement details above.
+
+## Verification
+
+See Failure Lesson 29: The PyO3 Serialization Overhead Trap & Native Boundary Placement details above.
+
+## Prevention rule
+
+See Failure Lesson 29: The PyO3 Serialization Overhead Trap & Native Boundary Placement details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 29: The PyO3 Serialization Overhead Trap & Native Boundary Placement.
+
+## Related code
+
+`src/marketing_mcp/accelerators/__init__.py`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

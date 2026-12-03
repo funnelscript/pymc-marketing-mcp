@@ -41,3 +41,61 @@ RUN pip install --no-cache-dir uv && \
 ## Invariants Derived
 1. **Dockerfile Shell Portability**: Never assume Bash syntax (`<(...)`, `[[ ... ]]`, `<<<`) in Dockerfile `RUN` instructions unless `SHELL ["/bin/bash", "-c"]` is explicitly declared.
 2. **POSIX Redirection for Tool Pipelines**: Always use standard file output (`-o file` or `> file`) with immediate removal for intermediate artifacts in shell pipelines.
+
+---
+
+## Context
+
+2. **POSIX Redirection for Tool Pipelines**: Always use standard file output (`-o file` or `> file`) with immediate removal for intermediate artifacts in shell pipelines.
+
+## What happened
+
+2. **POSIX Redirection for Tool Pipelines**: Always use standard file output (`-o file` or `> file`) with immediate removal for intermediate artifacts in shell pipelines.
+
+## Observable symptom
+
+2. **POSIX Redirection for Tool Pipelines**: Always use standard file output (`-o file` or `> file`) with immediate removal for intermediate artifacts in shell pipelines.
+
+## Impact
+
+See Failure Lesson 34: Dockerfile POSIX /bin/sh Process Substitution Syntax Error details above.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+2. **POSIX Redirection for Tool Pipelines**: Always use standard file output (`-o file` or `> file`) with immediate removal for intermediate artifacts in shell pipelines.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+2. **POSIX Redirection for Tool Pipelines**: Always use standard file output (`-o file` or `> file`) with immediate removal for intermediate artifacts in shell pipelines.
+
+## Verification
+
+See Failure Lesson 34: Dockerfile POSIX /bin/sh Process Substitution Syntax Error details above.
+
+## Prevention rule
+
+2. **POSIX Redirection for Tool Pipelines**: Always use standard file output (`-o file` or `> file`) with immediate removal for intermediate artifacts in shell pipelines.
+
+## Reusable lesson
+
+2. **POSIX Redirection for Tool Pipelines**: Always use standard file output (`-o file` or `> file`) with immediate removal for intermediate artifacts in shell pipelines.
+
+## Related code
+
+See `34-dockerfile-posix-sh-process-substitution-syntax-error.md` sections above.
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

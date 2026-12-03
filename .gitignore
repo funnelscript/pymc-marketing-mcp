@@ -34,3 +34,38 @@ pymc-modeling/
 python-analytics-skills/
 docs/pymc-marketing-mcp-commercialization/
 docs/Pasted markdown(20260918-112725).md
+
+# Anti-Slop, Agent Tooling & Environment Hygiene
+agent-kernel/env-vault/
+*worktrees/
+*.wave.*
+coordinator.*/
+.anti-slop/
+.agents/plugins/
+.agents/agents/
+.agents/skills/.anti-slop-selection.json
+.agents/skills/anti-slop-engineering/
+.agents/skills/failure-lessons
+.agents/skills/gate0-init
+.agents/skills/repo-clean-sync-release
+.agents/skills/session-learnings
+.claude/
+.codex/
+.cursor/
+.gemini/
+.DS_Store
+*.log
+*.tmp
+*.bak
+
+# Dashboard local tooling & test artifacts (dashboard/dist is built for Docker)
+dashboard/node_modules/
+dashboard/playwright-report/
+dashboard/test-results/
+
+# Internal local audit / benchmark scratch artifacts
+docs/2026-12-03-live-mcp-regression-audit.md
+docs/plans/2026-12-02-enterprise-*
+
+# Keep example env template tracked
+!.env.example

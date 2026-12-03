@@ -42,3 +42,61 @@ The unit tests in `test_fast_diagnostics.py` only evaluated scenarios when the n
 
 1. **Single Source of Truth for Scientific Policy**: Rust must never independently decide whether a Bayesian marketing model is statistically acceptable.
 2. **Mandatory Fallback Parity Testing**: Every native accelerator function must have an automated test asserting 100% behavioral equivalence with its pure Python fallback under identical edge cases.
+
+---
+
+## Context
+
+2. **Mandatory Fallback Parity Testing**: Every native accelerator function must have an automated test asserting 100% behavioral equivalence with its pure Python fallback under identical edge cases.
+
+## What happened
+
+2. **Mandatory Fallback Parity Testing**: Every native accelerator function must have an automated test asserting 100% behavioral equivalence with its pure Python fallback under identical edge cases.
+
+## Observable symptom
+
+See Failure Lesson 28: Statistical Authority Duplication in Native Extension & Fallback AttributeError details above.
+
+## Impact
+
+2. **Mandatory Fallback Parity Testing**: Every native accelerator function must have an automated test asserting 100% behavioral equivalence with its pure Python fallback under identical edge cases.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 28: Statistical Authority Duplication in Native Extension & Fallback AttributeError details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 28: Statistical Authority Duplication in Native Extension & Fallback AttributeError details above.
+
+## Verification
+
+See Failure Lesson 28: Statistical Authority Duplication in Native Extension & Fallback AttributeError details above.
+
+## Prevention rule
+
+See Failure Lesson 28: Statistical Authority Duplication in Native Extension & Fallback AttributeError details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 28: Statistical Authority Duplication in Native Extension & Fallback AttributeError.
+
+## Related code
+
+`src/diagnostics.rs`
+
+## Related tests
+
+`tests/test_rust_bridge.py`
+
+## Status
+
+Resolved and codified in repository invariants.

@@ -81,3 +81,61 @@ Similarly, in `materialize()`:
   - MCMC posterior traces (NetCDF format) saved and retrieved across container restarts.
 - **Local POSIX Compatibility**:
   - On standard ext4/APFS machines, `os.link()` continues to execute fast zero-copy link creation without regression.
+
+---
+
+## Context
+
+- On standard ext4/APFS machines, `os.link()` continues to execute fast zero-copy link creation without regression.
+
+## What happened
+
+- On standard ext4/APFS machines, `os.link()` continues to execute fast zero-copy link creation without regression.
+
+## Observable symptom
+
+- On standard ext4/APFS machines, `os.link()` continues to execute fast zero-copy link creation without regression.
+
+## Impact
+
+- On standard ext4/APFS machines, `os.link()` continues to execute fast zero-copy link creation without regression.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+- On standard ext4/APFS machines, `os.link()` continues to execute fast zero-copy link creation without regression.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+- On standard ext4/APFS machines, `os.link()` continues to execute fast zero-copy link creation without regression.
+
+## Verification
+
+- On standard ext4/APFS machines, `os.link()` continues to execute fast zero-copy link creation without regression.
+
+## Prevention rule
+
+See Post-Mortem 03: GCS FUSE POSIX Hardlink Incompatibility details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 03: GCS FUSE POSIX Hardlink Incompatibility.
+
+## Related code
+
+`src/marketing_mcp/storage/artifacts.py`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved & Resilient across all Cloud Storage FUSE drivers

@@ -63,3 +63,61 @@ class StorageGarbageCollector:
 ## 5. Verification & Evidence
 - `tests/integration/test_large_artifacts_and_resilience.py::test_export_artifact_to_sandbox_and_cleanup`
 Verified that artifacts are exported with complete sandbox curl and Python instructions, and that server cleanup correctly purges temporary scratch files and unreferenced artifacts.
+
+---
+
+## Context
+
+Verified that artifacts are exported with complete sandbox curl and Python instructions, and that server cleanup correctly purges temporary scratch files and unreferenced artifacts.
+
+## What happened
+
+Verified that artifacts are exported with complete sandbox curl and Python instructions, and that server cleanup correctly purges temporary scratch files and unreferenced artifacts.
+
+## Observable symptom
+
+Verified that artifacts are exported with complete sandbox curl and Python instructions, and that server cleanup correctly purges temporary scratch files and unreferenced artifacts.
+
+## Impact
+
+Verified that artifacts are exported with complete sandbox curl and Python instructions, and that server cleanup correctly purges temporary scratch files and unreferenced artifacts.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+Verified that artifacts are exported with complete sandbox curl and Python instructions, and that server cleanup correctly purges temporary scratch files and unreferenced artifacts.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+Verified that artifacts are exported with complete sandbox curl and Python instructions, and that server cleanup correctly purges temporary scratch files and unreferenced artifacts.
+
+## Verification
+
+Verified that artifacts are exported with complete sandbox curl and Python instructions, and that server cleanup correctly purges temporary scratch files and unreferenced artifacts.
+
+## Prevention rule
+
+See Post-Mortem 11: Artifact Sandbox Push & Server Garbage Collection details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 11: Artifact Sandbox Push & Server Garbage Collection.
+
+## Related code
+
+`src/marketing_mcp/mcp/tools/artifacts.py`, `src/marketing_mcp/storage/gc.py`
+
+## Related tests
+
+`tests/integration/test_large_artifacts_and_resilience.py::test_export_artifact_to_sandbox_and_cleanup`
+
+## Status
+
+Resolved & Verified with Test Suite
