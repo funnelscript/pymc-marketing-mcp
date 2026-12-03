@@ -1,20 +1,20 @@
 .teaser-site {
   --t-paper: #fff;
-  --t-warm: #faf9f6;
-  --t-ink: #0a0a0a;
-  --t-muted: #595954;
-  --t-line: #deded8;
-  --t-coral: #ff6a2c;
-  --t-coral-hover: #f55a19;
-  --t-focus: #a33206;
-  --t-soft: #fff0e6;
+  --t-warm: rgb(250 249 246);
+  --t-ink: rgb(10 10 10);
+  --t-muted: rgb(89 89 84);
+  --t-line: rgb(222 222 216);
+  --t-coral: rgb(255 106 44);
+  --t-coral-hover: rgb(245 90 25);
+  --t-focus: rgb(163 50 6);
+  --t-soft: rgb(255 240 230);
   --t-width: 1184px;
   background: var(--t-paper);
   color: var(--t-ink);
   font-family: "Inter", sans-serif;
   font-size: 16px;
   line-height: 1.65;
-  scrollbar-color: #9c9c94 var(--t-warm);
+  scrollbar-color: rgb(156 156 148) var(--t-warm);
   scrollbar-width: thin;
 }
 .teaser-site *,

@@ -1,0 +1,267 @@
+/* Aetheric Precision Design System (ported from PrePilot UI theme) */
+
+:root {
+  --surface: #f8f9ff;
+  --surface-dim: #cbdbf5;
+  --surface-bright: #f8f9ff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #eff4ff;
+  --surface-container: #e5eeff;
+  --surface-container-high: #dce9ff;
+  --surface-container-highest: #d3e4fe;
+  --on-surface: #0b1c30;
+  --on-surface-variant: #3d4947;
+  --inverse-surface: #213145;
+  --inverse-on-surface: #eaf1ff;
+
+  --outline: #56625f;
+  --outline-variant: #bcc9c6;
+  --border-color: #e2e8f0;
+
+  --primary: #00685f;
+  --on-primary: #ffffff;
+  --primary-container: #008378;
+  --on-primary-container: #f4fffc;
+
+  --secondary: #565e74;
+  --on-secondary: #ffffff;
+  --secondary-container: #dae2fd;
+  --on-secondary-container: #5c647a;
+
+  --error: #ba1a1a;
+  --error-bg: #ffdad6;
+  --success: #10b981;
+  --success-bg: #d1fae5;
+  --warning: #f59e0b;
+  --warning-bg: #fef3c7;
+
+  --background: #f8f9ff;
+  --on-background: #0b1c30;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-pill: 9999px;
+
+  --shadow-ambient: 0 8px 30px rgba(0, 0, 0, 0.04);
+  --shadow-hover: 0 12px 40px rgba(0, 104, 95, 0.08);
+  --shadow-refraction: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 4px 12px rgba(0, 0, 0, 0.02);
+}
+
+.aetheric-shell {
+  min-height: 100dvh;
+  background-color: var(--background);
+  color: var(--on-background);
+  font-family: 'Inter', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.aetheric-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--surface-container-high);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+}
+
+/* Double-Bezel (Doppelrand) Cards */
+.aetheric-bezel-outer {
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(11, 28, 48, 0.06);
+  border-radius: var(--radius-xl);
+  padding: 6px;
+  box-shadow: var(--shadow-ambient);
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.aetheric-bezel-outer:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+.aetheric-bezel-inner {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: calc(var(--radius-xl) - 4px);
+  padding: 24px;
+  box-shadow: var(--shadow-refraction);
+  height: 100%;
+}
+
+/* Sidebar Double-Bezel */
+.sidebar-bezel-outer {
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(11, 28, 48, 0.05);
+  border-radius: var(--radius-2xl);
+  padding: 6px;
+  box-shadow: var(--shadow-ambient);
+  height: 100%;
+  width: 100%;
+}
+
+.sidebar-bezel-inner {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: calc(var(--radius-2xl) - 6px);
+  padding: 28px 20px;
+  box-shadow: var(--shadow-refraction);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.aetheric-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  text-decoration: none;
+  transition: all 0.18s ease;
+}
+
+.aetheric-nav-link:hover {
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+}
+
+.aetheric-nav-link.active {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 6px 18px rgba(0, 104, 95, 0.22);
+}
+
+.aetheric-input {
+  width: 100%;
+  background: var(--surface-container-low);
+  border: 1px solid var(--border-color);
+  color: var(--on-surface);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.aetheric-input:focus {
+  background: var(--surface-container-lowest);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 104, 95, 0.15);
+}
+
+.aetheric-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.aetheric-btn-primary:hover:not(:disabled) {
+  background: var(--primary-container);
+}
+
+.aetheric-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.aetheric-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.aetheric-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.aetheric-btn-secondary:hover:not(:disabled) {
+  background: var(--surface-container);
+}
+
+.aetheric-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aetheric-badge-success {
+  background: var(--success-bg);
+  color: #065f46;
+}
+
+.aetheric-badge-warning {
+  background: var(--warning-bg);
+  color: #92400e;
+}
+
+.aetheric-badge-error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.aetheric-badge-neutral {
+  background: var(--surface-container);
+  color: var(--secondary);
+}
+
+.aetheric-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.aetheric-table th {
+  text-align: left;
+  padding: 12px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--outline);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.aetheric-table td {
+  padding: 14px;
+  border-bottom: 1px solid #eef2f7;
+  color: var(--on-surface);
+  vertical-align: middle;
+}
+
+.aetheric-table tr:last-child td {
+  border-bottom: none;
+}

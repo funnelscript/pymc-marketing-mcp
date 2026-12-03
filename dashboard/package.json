@@ -21,6 +21,7 @@
     "react": "^19.2.8",
     "react-aria-components": "1.22.1",
     "react-dom": "^19.2.8",
+    "react-router-dom": "^7.18.7",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.3"
   },
