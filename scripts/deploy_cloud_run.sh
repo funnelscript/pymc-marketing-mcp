@@ -49,6 +49,9 @@ IMAGE_TAG="${IMAGE_TAG:-${APP_VERSION}-g${GIT_SHA}}"
 IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:${IMAGE_TAG}"
 API_KEY_SECRET="${SERVICE_NAME}-api-key"
 TOKEN_SECRET="${SERVICE_NAME}-token-secret"
+DATABASE_URL_SECRET="${SERVICE_NAME}-database-url"
+PERSISTENCE_BACKEND="${MARKETING_MCP_PERSISTENCE_BACKEND:-shared-sql}"
+MAX_INSTANCES="${MAX_INSTANCES:-2}"
 
 echo "Project ${PROJECT_ID} | region ${REGION} | service ${SERVICE_NAME} | mode ${MODE}"
 echo "Image   ${IMAGE_URI}"
@@ -87,6 +90,17 @@ ensure_secret() {
 
 ensure_secret "${TOKEN_SECRET}"
 SECRETS="MARKETING_MCP_TOKEN_SECRET=${TOKEN_SECRET}:latest"
+if [ "${PERSISTENCE_BACKEND}" = "shared-sql" ] && gcloud secrets describe "${DATABASE_URL_SECRET}" >/dev/null 2>&1; then
+    gcloud secrets add-iam-policy-binding "${DATABASE_URL_SECRET}" \
+        --member="serviceAccount:${RUNTIME_SA}" \
+        --role=roles/secretmanager.secretAccessor >/dev/null
+    SECRETS="${SECRETS},MARKETING_MCP_SHARED_SQL_URL=${DATABASE_URL_SECRET}:latest"
+    DB_ENV=",MARKETING_MCP_PERSISTENCE_BACKEND=shared-sql"
+else
+    PERSISTENCE_BACKEND="sqlite"
+    MAX_INSTANCES="1"
+    DB_ENV=",MARKETING_MCP_PERSISTENCE_BACKEND=sqlite"
+fi
 if [ "${MODE}" = "secure" ]; then
     ensure_secret "${API_KEY_SECRET}"
     SECRETS="${SECRETS},MARKETING_MCP_API_KEY=${API_KEY_SECRET}:latest"
@@ -94,6 +108,26 @@ if [ "${MODE}" = "secure" ]; then
 else
     echo "WARNING: --beta serves every tool and every stored dataset to anyone with the URL." >&2
     AUTH_ENV="MARKETING_MCP_ALLOW_ANONYMOUS_HTTP=true"
+fi
+
+SUPABASE_KEY="${SUPABASE_ANON_KEY:-${SUPABASE_PUBLISHABLE_KEY:-}}"
+SUPABASE_ENV=""
+if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_KEY}" ]; then
+    SUPABASE_ANON_SECRET="${SERVICE_NAME}-supabase-anon-key"
+    printf '%s' "${SUPABASE_KEY}" |
+        if gcloud secrets describe "${SUPABASE_ANON_SECRET}" >/dev/null 2>&1; then
+            gcloud secrets versions add "${SUPABASE_ANON_SECRET}" --data-file=- >/dev/null
+        else
+            gcloud secrets create "${SUPABASE_ANON_SECRET}" --replication-policy=automatic --data-file=- >/dev/null
+        fi
+    gcloud secrets add-iam-policy-binding "${SUPABASE_ANON_SECRET}" \
+        --member="serviceAccount:${RUNTIME_SA}" \
+        --role=roles/secretmanager.secretAccessor >/dev/null
+    SECRETS="${SECRETS},SUPABASE_ANON_KEY=${SUPABASE_ANON_SECRET}:latest"
+    SUPABASE_ENV=",SUPABASE_URL=${SUPABASE_URL}"
+fi
+if [ -n "${MARKETING_MCP_FREE_CREDITS:-}" ]; then
+    SUPABASE_ENV="${SUPABASE_ENV},MARKETING_MCP_FREE_CREDITS=${MARKETING_MCP_FREE_CREDITS}"
 fi
 
 BUILD_CONFIG="$(mktemp)"
@@ -110,18 +144,20 @@ gcloud run deploy "${SERVICE_NAME}" \
     --image "${IMAGE_URI}" \
     --region "${REGION}" \
     --cpu 4 \
-    --memory 8Gi \
-    --timeout 1800 \
+    --memory 12Gi \
+    --timeout 3600 \
     --concurrency 80 \
     --min-instances "${MIN_INSTANCES}" \
-    --max-instances 1 \
+    --max-instances "${MAX_INSTANCES}" \
     --no-cpu-throttling \
     --execution-environment gen2 \
     --port 8080 \
-    --set-env-vars "${AUTH_ENV},MARKETING_MCP_MAX_ARTIFACT_SIZE_MB=2048" \
+    --set-env-vars "${AUTH_ENV}${DB_ENV}${SUPABASE_ENV},MARKETING_MCP_MAX_ARTIFACT_SIZE_MB=2048" \
     --set-secrets "${SECRETS}" \
     --add-volume "name=mcp-storage,type=cloud-storage,bucket=${BUCKET_NAME},mount-options=uid=10001;gid=10001" \
     --add-volume-mount "volume=mcp-storage,mount-path=/var/lib/marketing-mcp" \
+    --startup-probe "httpGet.path=/health/ready,httpGet.port=8080,initialDelaySeconds=5,periodSeconds=5,timeoutSeconds=4,failureThreshold=12" \
+    --liveness-probe "httpGet.path=/health/live,httpGet.port=8080,initialDelaySeconds=15,periodSeconds=30,timeoutSeconds=5,failureThreshold=3" \
     --allow-unauthenticated \
     --quiet
 

@@ -28,9 +28,9 @@ steps:
       - '--cpu'
       - '4'
       - '--memory'
-      - '8Gi'
+      - '12Gi'
       - '--timeout'
-      - '1800'
+      - '3600'
       - '--concurrency'
       - '80'
       # One writer: the SQLite metadata snapshot does not support concurrent instances.
@@ -49,6 +49,10 @@ steps:
       - 'name=mcp-storage,type=cloud-storage,bucket=$_BUCKET_NAME,mount-options=uid=10001;gid=10001'
       - '--add-volume-mount'
       - 'volume=mcp-storage,mount-path=/var/lib/marketing-mcp'
+      - '--startup-probe'
+      - 'httpGet.path=/health/ready,httpGet.port=8080,initialDelaySeconds=5,periodSeconds=5,timeoutSeconds=4,failureThreshold=12'
+      - '--liveness-probe'
+      - 'httpGet.path=/health/live,httpGet.port=8080,initialDelaySeconds=15,periodSeconds=30,timeoutSeconds=5,failureThreshold=3'
       # Cloud Run IAM stays open so MCP clients can connect; the app enforces API keys.
       - '--allow-unauthenticated'
 
