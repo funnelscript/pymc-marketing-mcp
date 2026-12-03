@@ -35,9 +35,9 @@ jobs:
       - run: uv sync --frozen --extra dev
       - name: Build and install native extension
         run: |
-          cargo build --release --manifest-path crates/marketing_mcp_fast/Cargo.toml
+          PYO3_PYTHON="$(uv run which python)" cargo build --release --manifest-path crates/marketing_mcp_fast/Cargo.toml
           cp crates/marketing_mcp_fast/target/release/libmarketing_mcp_fast.so \
-            src/marketing_mcp_fast.so
+            src/marketing_mcp/accelerators/marketing_mcp_fast.so
       - name: Assert native activation
         run: uv run python -c "from marketing_mcp.accelerators import is_rust_accelerated; assert is_rust_accelerated()"
       - name: Prove production hot paths invoke Rust
@@ -88,9 +88,9 @@ jobs:
       - name: Build native extension
         if: matrix.backend == 'rust'
         run: |
-          cargo build --release --manifest-path crates/marketing_mcp_fast/Cargo.toml
+          PYO3_PYTHON="$(uv run which python)" cargo build --release --manifest-path crates/marketing_mcp_fast/Cargo.toml
           cp crates/marketing_mcp_fast/target/release/libmarketing_mcp_fast.so \
-            src/marketing_mcp_fast.so
+            src/marketing_mcp/accelerators/marketing_mcp_fast.so
       - name: Assert requested backend is active
         env:
           MARKETING_MCP_DISABLE_RUST: ${{ matrix.backend == 'python' && '1' || '0' }}
