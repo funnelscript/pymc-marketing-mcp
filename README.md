@@ -513,6 +513,7 @@ Start with the document that owns the question you are asking
 
 | Question | Source of truth |
 | --- | --- |
+| Zero-to-Hero onboarding, workflows, and integration guide | [`docs/guide/README.md`](docs/guide/README.md) |
 | What is publicly exposed | [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) |
 | What does each tool promise | [`docs/TOOL-CONTRACTS.md`](docs/TOOL-CONTRACTS.md) |
 | How is the code organized | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |

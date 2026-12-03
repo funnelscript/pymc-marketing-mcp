@@ -37,6 +37,7 @@ High-churn values such as capability totals, evidence counts, release-gate statu
 
 ## Current-state documents
 
+- `guide/README.md`: Zero-to-Hero onboarding, client setup, analytical workflows, reference index, operations, and contributing guide
 - `PRODUCTION-READINESS.md`: current release status, gate evidence and blockers
 - `ARCHITECTURE.md`: architecture implemented today plus the target production topology
 - `NATIVE-INTERACTION-RUNTIME-AUDIT.md`: traced MCP hot paths and verified/native/planned ownership
