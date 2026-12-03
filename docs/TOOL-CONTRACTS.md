@@ -24,6 +24,8 @@ Register an allowed CSV/Parquet input, persist metadata and fingerprint the cont
 
 ### `inspect_dataset`
 
+For large responses, duplicated semantic contract detail is retained in evidence rather than repeated in summary. Consumers should use evidence.semantic_contract as the canonical full detail.
+
 Return schema/dtype/range and candidate-role information without returning the raw dataset as an MCP response
 
 ### `validate_dataset`
@@ -32,7 +34,7 @@ Validate MMM roles, temporal/panel structure and blocking data-quality condition
 
 ### `list_datasets`
 
-List all registered datasets and available inbox files on the server
+List datasets belonging to the active tenant, including for remote tenant admins. Only trusted local stdio may enumerate all tenants and the shared server inbox.
 
 ### `transform_ad_export`
 
@@ -45,6 +47,14 @@ Transform raw platform ad export CSV bytes into model-ready weekly or daily pane
 Fit a controlled PyMC-Marketing MMM using typed transform/prior/configuration inputs and persist model identity, artifact and provenance
 
 The synchronous tool remains part of the compatibility surface. Long-running production compute is intended to move behind durable jobs
+
+### `fit_bass_model`
+
+Fit a Bayesian Bass diffusion model on product adoption/sales counts over time to estimate innovation (`p`), imitation (`q`), and market potential (`m`)
+
+### `analyze_interrupted_time_series`
+
+Estimate Bayesian Multivariate Interrupted Time Series (MVITS) causal impact and counterfactuals for a product launch, campaign, or pricing intervention
 
 ### `get_model_status`
 
@@ -109,6 +119,19 @@ Return total and marginal incremental ROAS from the PyMC-Marketing incrementalit
 
 Experimental descriptive response/saturation evidence sampled from the model path
 
+Each channel preserves the legacy model-scaled `spend_grid` and `half_saturation_spend`.
+Use `original_spend_grid` and `half_saturation_spend_original` for the original channel units when
+available. An aggregate panel curve or a missing training scale cannot yield a single original spend
+axis; these fields are null with `original_spend_unavailable_reason`. In such cases, or when historical
+data are unavailable, `support_class` may be `not_comparable` rather than implying observed support.
+The half-response point is relative to the maximum of the sampled median curve, not a fitted
+asymptote. Response values use original target units and the 94% bounds are equal-tailed quantiles.
+The optional `transport_curve` is an LTTB display summary labeled with its spend units, not a
+replacement for the channel evidence. If the MCP text result exceeds its budget, it can omit the
+original spend grid and display-only fields while retaining the channel curves, normalized grid and
+`original_spend_scale`. When that scale is present, multiply the normalized grid by it to approximate
+original spend. The text indicates omitted fields; structured output retains the full response
+
 ### `simulate_budget`
 
 Evaluate the caller's counterfactual allocation against the approved fitted model
@@ -127,6 +150,22 @@ Build/evaluate a multi-period weekly spend schedule with the implemented carryov
 
 **Decision gate required**. Returns week/channel allocation plus posterior response/decision evidence
 
+### `predict_mmm`
+
+Generate out-of-sample posterior predictive forecasts on an approved MMM for future media spend and control schedules
+
+**Decision gate required**. Rejected models are blocked
+
+### `predict_bass_adoption`
+
+Forecast incremental and cumulative product adoption over a future horizon from a fitted Bass diffusion model
+
+### `predict_mmm`
+
+Generate out-of-sample posterior predictive forecasts on an approved MMM for future media spend and control schedules
+
+**Decision gate required**. Rejected models are blocked; returns period forecasts with HDI intervals and provenance
+
 ### `recommend_next_measurement`
 
 Experimental helper that suggests evidence-gathering options when current model/data uncertainty indicates that another experiment or measurement may be useful
@@ -137,9 +176,21 @@ It must be allowed to return that no single experiment is implied
 
 ### `get_posterior_plots`
 
-Experimental tool that renders/caches supported posterior/model plots as headless artifacts
+Renders/caches supported posterior/model plots as headless artifacts. The default response contains format, MIME type, size, SHA-256, an authorized resource URI and, for persisted plots, an artifact URI. Legacy unsuffixed resource URIs resolve PNG; SVG URIs use the .svg suffix. Request include_inline=true to include base64 only when it fits the configured response budget; otherwise retrieve the resource or export the artifact URI. A PLOT_INLINE_OMITTED warning is returned when response space permits.
 
 Numerical interpretation must still come from the typed/statistical result paths, not from visual guessing
+
+### `create_viz_spec`
+
+Creates and validates a declarative `DashboardSpec` (`version`, `figures`, `state`, `layout`), persists a tenant-scoped compact handle (`viz:<n>`), and returns an LTTB-downsampled preview with Unicode sparklines plus a bounded gzip+base64url `encoded_spec`.
+
+### `query_viz_spec`
+
+Evaluates a `viz:<n>` handle or `encoded_spec` under updated `InteractionState` (`viewport` zoom ranges, `ClauseFilter` cross-filter `selections`, and `cross_filter_mode`: `"update"` or `"overlay"`). When `record_state=true`, persists a new handle revision.
+
+### `read_viz_state`
+
+Reads back the active `InteractionState` (`viewport`, `selections`, `cross_filter_mode`, `revision`) and filtered row counts (`slices`) from a `viz:<n>` handle or `encoded_spec` without transferring raw dataset rows or static screenshots.
 
 ## CLV tools
 
@@ -180,6 +231,8 @@ Deprecated compatibility wrapper. New callers should use model-specific CLV tool
 Deprecated compatibility wrapper. New callers should use the explicit purchase/value/LTV prediction tools
 
 ## Asynchronous job tools
+
+Local durable job submissions scope `idempotency_key` to the tenant (including the default tenant). The same key, job type and payload return one job, even on concurrent initial submissions. Reusing the key with a different type or payload returns the non-retryable, user-actionable `IDEMPOTENCY_CONFLICT` error. Existing persisted job IDs remain valid; clients must treat new job IDs as opaque strings. Remote platform gateway dispatch has its own contract and is not certified by the local repository concurrency tests. Training job submission authorizes dataset access before validation.
 
 ### `submit_fit_mmm_job`
 
@@ -248,7 +301,7 @@ Push/stage a model or dataset artifact (up to 1GB) for the AI client sandbox to 
 
 ### `cleanup_server_storage`
 
-Run server garbage collection to purge expired, delivered, or orphaned artifacts and temp files
+Collect aged, unreferenced blobs and expire export leases. Referenced artifacts (including CLV models, plots and job checkpoints) and active export leases are protected. Remote admins are restricted to their own artifact namespace. Shared OS scratch directories are not swept. Shared SQL deployments support only `dry_run=true` until concurrent publication is coordinated; destructive requests return non-retryable `DEPENDENCY_UNAVAILABLE`. For local SQLite, run destructive maintenance only with an isolated or quiescent writer workload.
 
 ## Agent insight tools
 
@@ -273,6 +326,18 @@ List all registered agentic skills with summaries, maturity, and primary tools
 ### `get_skill_workflow_map`
 
 Retrieve the dependency graph, prerequisites, and decision gates for all scientific skills
+
+### `discover_tools`
+
+Search active MCP tools by intent, domain, read-only status, or parameter name, respecting active server toolset and read-only filters
+
+### `get_server_instructions`
+
+Return the active MCP server operating manual, including mode, toolset, and read-only policies
+
+### `get_server_config`
+
+Inspect active server configuration, enabled domains, operating modes, response limits, and per-tool token usage telemetry
 
 ## MCP resources
 

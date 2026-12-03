@@ -43,7 +43,7 @@ Exports from Meta, Google Ads, TikTok, or LinkedIn usually arrive long: one row 
 ```
 
 - The export supplies **media spend** (and optional delivery metrics). Its `purchases` or `revenue` columns are platform-attributed, so they are not the MMM target. Take the target from an independent orders or CRM dataset and join it on date (and market) before fitting. If the user has no independent outcome, stop and ask for one.
-- `frequency` must match the grain the export already has: `"D"` for daily rows, a pandas weekly anchor such as `"W-MON"` when every row is dated on a Monday. It fills calendar gaps; it does **not** aggregate daily rows into weeks. A weekly frequency on daily data drops rows.
+- `frequency` sets the target calendar grain: `"D"` for daily, `"W-MON"` / `"W-SUN"` for weekly, `"ME"` / `"MS"` for month-end / month-start. When `frequency` is coarser than the input grain (for example `"W-MON"` on daily rows), `transform_ad_export` buckets dates onto that period **before** grouping, sums spend and additive targets, recomputes ratios from exact per-group totals, and fills missing calendar periods—conserving 100% of input spend.
 - Read `summary.spend_reconciled` and `summary.spend_delta`. If spend did not reconcile, stop and show the delta; the reshaped file lost or duplicated spend.
 - `summary.inserted_periods` counts dates the server added. Spend in those rows is set to 0 (correct: no delivery) and targets are also set to 0, which is wrong if the gap is a tracking outage. Ask the user when inserted periods are more than a handful.
 - New channel columns are named `<channel>_spend`. Continue with `summary.transformed_dataset_id` in every later step.

@@ -23,6 +23,7 @@ Do not treat a hand-written tested-version table as release evidence. Declared r
 | `pyarrow` | `>=18,<24` | Parquet ingestion |
 | `pyjwt` | `>=2.8.0,<3` | JWT validation primitives |
 | `httpx` | `>=0.27,<1` | HTTP client for remote communication and testing |
+| `psycopg[binary]` | `>=3.2,<4` | PostgreSQL persistence backend |
 
 PyMC itself is currently supplied through the PyMC-Marketing dependency stack. Release evidence records the exact installed PyMC/PyTensor versions used by the statistical suite
 

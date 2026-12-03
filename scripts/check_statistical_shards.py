@@ -18,6 +18,11 @@ SHARDS: dict[str, tuple[str, ...]] = {
         "tests/statistical/test_channel_specific_config.py::test_real_channel_specific_adstock_priors",
         "tests/statistical/test_multidimensional_pymc_sampling.py::test_real_multidimensional_mmm_panel_sampling",
         "tests/statistical/test_real_pymc_sampling.py::test_real_pymc_mmm_end_to_end_statistical_workflow",
+        "tests/integration/test_mcp_positive_journeys.py::test_real_mmm_decisions_and_job_admission",
+        "tests/integration/test_mcp_positive_journeys.py::test_real_forecasting_tools",
+        "tests/statistical/test_forecasting_and_prediction.py::test_real_predict_mmm_requires_approval_and_forecasts",
+        "tests/statistical/test_forecasting_and_prediction.py::test_real_bass_diffusion_fit_and_predict",
+        "tests/statistical/test_forecasting_and_prediction.py::test_real_mv_its_causal_impact",
         "tests/statistical/test_transform_family_sampling.py::test_transform_matrix_sampling_smoke[geometric-4-logistic]",
         "tests/statistical/test_transform_family_sampling.py::test_transform_matrix_sampling_smoke[delayed-4-hill]",
         "tests/statistical/test_transform_family_sampling.py::test_transform_matrix_sampling_smoke[weibull_cdf-4-michaelis_menten]",
@@ -33,6 +38,7 @@ SHARDS: dict[str, tuple[str, ...]] = {
     "clv": (
         "tests/statistical/test_clv_real_models.py::test_real_bg_nbd_and_gamma_gamma_workflow",
         "tests/statistical/test_clv_real_models.py::test_real_shifted_beta_geo_workflow",
+        "tests/integration/test_mcp_positive_journeys.py::test_all_nine_clv_tools_with_real_sampling",
     ),
     "model-selection": (
         "tests/statistical/test_model_selection_real_idata.py::test_real_arviz_model_comparison_stacking",

@@ -23,7 +23,7 @@ This file catalogues all third-party dependencies found across the project’s p
 
 ## npm — `dashboard/package.json`
 
-**21 packages**
+**22 packages**
 
 *Dev:*
 
@@ -53,6 +53,7 @@ This file catalogues all third-party dependencies found across the project’s p
 | `react` | `^19.2.8` | MIT |
 | `react-aria-components` | `1.22.1` | Apache-2.0 |
 | `react-dom` | `^19.2.8` | MIT |
+| `react-router-dom` | `^7.18.7` | MIT |
 | `tailwind-merge` | `^3.6.0` | MIT |
 | `tailwindcss` | `^4.3.3` | MIT |
 

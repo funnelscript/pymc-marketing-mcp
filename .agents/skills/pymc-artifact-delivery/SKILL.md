@@ -28,6 +28,12 @@ Gets visual evidence and model files from the server to the user. Artifacts are 
 - Plots illustrate. Numbers in your answer still come from the typed tools (`get_channel_contributions`, `get_incremental_roas`, `get_response_curves`), never from reading values off an image.
 - Plots of a rejected model get the label "model failed diagnostics; descriptive only".
 
+## Interactive visualization
+
+- Use `create_viz_spec` to validate declarative figures from an authorized dataset or fitted model and create a saved handle.
+- Use `query_viz_spec` to explore zoom and cross-filters. It does not save a revision by default; set `record_state=true` with a handle only when the revised state should persist.
+- Use `read_viz_state` to read interaction state and filtered counts. Downsampled previews do not replace typed scientific results.
+
 ## Model and dataset files
 
 `export_artifact_to_sandbox` stages a downloadable copy (up to about 1 GB):
@@ -53,7 +59,7 @@ Pass `model_id` for a model's posterior artifact (MMM or CLV), or an `artifact_u
 
 ## Administrative cleanup
 
-`cleanup_server_storage(older_than_hours=24, dry_run=true)` lists what would be purged: scratch files, expired exports, orphan blobs. Run it only when an authorized user explicitly asks, show the dry-run report first, and run with `dry_run=false` only after they confirm.
+`cleanup_server_storage(older_than_hours=24, dry_run=true)` lists what would be purged: aged unreferenced blobs and expired export leases within the authorized namespace; shared OS scratch is not swept. Run it only when an authorized user explicitly asks, show the dry-run report first, and run with `dry_run=false` only after they confirm.
 
 ## Stop conditions
 

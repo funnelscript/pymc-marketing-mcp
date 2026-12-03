@@ -7,6 +7,8 @@
   "triggers": [
     "give me the posterior artifact",
     "generate posterior plots",
+    "explore an interactive visualization",
+    "adjust a chart viewport or selection",
     "export this model artifact to the sandbox",
     "download the model file",
     "posterior plots",
@@ -21,6 +23,9 @@
   ],
   "primary_tools": [
     "get_posterior_plots",
+    "create_viz_spec",
+    "query_viz_spec",
+    "read_viz_state",
     "export_artifact_to_sandbox"
   ],
   "secondary_tools": [
