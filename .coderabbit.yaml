@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # CodeRabbit Configuration for PyMC Marketing MCP Server
-# Repository: https://github.com/imMamdouhaboammar/pymc-marketing-mcp
+# Repository: https://github.com/funnelscript/pymc-marketing-mcp
 # Schema & Reference: https://docs.coderabbit.ai/reference/configuration
 
 version: 2

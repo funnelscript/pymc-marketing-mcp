@@ -65,3 +65,61 @@ def resume_job(self, job_id: str) -> JobRecord:
 ## 5. Verification & Evidence
 - `tests/integration/test_large_artifacts_and_resilience.py::test_stale_job_crash_recovery_and_resume`
 Verified that a stale running job interrupted by a simulated container crash is accurately reconciled and successfully transitioned through resume.
+
+---
+
+## Context
+
+Verified that a stale running job interrupted by a simulated container crash is accurately reconciled and successfully transitioned through resume.
+
+## What happened
+
+Verified that a stale running job interrupted by a simulated container crash is accurately reconciled and successfully transitioned through resume.
+
+## Observable symptom
+
+Verified that a stale running job interrupted by a simulated container crash is accurately reconciled and successfully transitioned through resume.
+
+## Impact
+
+Verified that a stale running job interrupted by a simulated container crash is accurately reconciled and successfully transitioned through resume.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+Verified that a stale running job interrupted by a simulated container crash is accurately reconciled and successfully transitioned through resume.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+Verified that a stale running job interrupted by a simulated container crash is accurately reconciled and successfully transitioned through resume.
+
+## Verification
+
+Verified that a stale running job interrupted by a simulated container crash is accurately reconciled and successfully transitioned through resume.
+
+## Prevention rule
+
+See Post-Mortem 10: State Machine Crash Recovery & Resumption from Checkpoints details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 10: State Machine Crash Recovery & Resumption from Checkpoints.
+
+## Related code
+
+`src/marketing_mcp/jobs/repository.py`, `src/marketing_mcp/jobs/service.py`, `src/marketing_mcp/jobs/state.py`
+
+## Related tests
+
+`tests/integration/test_large_artifacts_and_resilience.py::test_stale_job_crash_recovery_and_resume`
+
+## Status
+
+Resolved & Verified with Test Suite

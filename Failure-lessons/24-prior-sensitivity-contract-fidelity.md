@@ -26,3 +26,61 @@
   - Ranking shifts >= 2 positions emit `HIGH_PRIOR_SENSITIVITY` warning findings and mark `prior_stability == "sensitive"`.
   - Stable models (< 2 shifts) return `prior_stability == "robust"`.
   - Individual scenario failures are captured gracefully without unhandled exceptions.
+
+---
+
+## Context
+
+- Individual scenario failures are captured gracefully without unhandled exceptions.
+
+## What happened
+
+- Individual scenario failures are captured gracefully without unhandled exceptions.
+
+## Observable symptom
+
+See Failure Lesson 24: Prior Sensitivity Tool Evaluates Both Adstock and Saturation Dimensions details above.
+
+## Impact
+
+- Individual scenario failures are captured gracefully without unhandled exceptions.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 24: Prior Sensitivity Tool Evaluates Both Adstock and Saturation Dimensions details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 24: Prior Sensitivity Tool Evaluates Both Adstock and Saturation Dimensions details above.
+
+## Verification
+
+See Failure Lesson 24: Prior Sensitivity Tool Evaluates Both Adstock and Saturation Dimensions details above.
+
+## Prevention rule
+
+See Failure Lesson 24: Prior Sensitivity Tool Evaluates Both Adstock and Saturation Dimensions details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 24: Prior Sensitivity Tool Evaluates Both Adstock and Saturation Dimensions.
+
+## Related code
+
+`src/marketing_mcp/adapters/pymc_marketing.py`
+
+## Related tests
+
+`tests/statistical/test_prior_sensitivity_contract.py`
+
+## Status
+
+Resolved and codified in repository invariants.

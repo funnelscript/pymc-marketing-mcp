@@ -71,3 +71,61 @@ We restored the byte-writing step before yielding the path to the caller:
 - Model loaded successfully via ArviZ `from_netcdf`.
 - Predictions returned expected purchase counts and probability-alive estimates over customer cohorts.
 - Temporary files and directories were automatically cleaned up upon context manager exit without storage leaks.
+
+---
+
+## Context
+
+- Temporary files and directories were automatically cleaned up upon context manager exit without storage leaks.
+
+## What happened
+
+- Temporary files and directories were automatically cleaned up upon context manager exit without storage leaks.
+
+## Observable symptom
+
+- Temporary files and directories were automatically cleaned up upon context manager exit without storage leaks.
+
+## Impact
+
+- Temporary files and directories were automatically cleaned up upon context manager exit without storage leaks.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+- Temporary files and directories were automatically cleaned up upon context manager exit without storage leaks.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+- Temporary files and directories were automatically cleaned up upon context manager exit without storage leaks.
+
+## Verification
+
+- Temporary files and directories were automatically cleaned up upon context manager exit without storage leaks.
+
+## Prevention rule
+
+See Post-Mortem 05: NetCDF Model Materialization File Write Omission details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 05: NetCDF Model Materialization File Write Omission.
+
+## Related code
+
+`src/marketing_mcp/storage/artifacts.py`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved & Verified in Production

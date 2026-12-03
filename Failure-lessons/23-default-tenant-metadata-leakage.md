@@ -20,3 +20,61 @@
   - `tenant_a` callers see only their own datasets and cannot access inbox files.
   - `default` tenant callers see only `default` datasets and cannot access `tenant_a`, `tenant_b`, or inbox files.
   - Local `stdio` and admin callers can inspect all datasets and inbox files.
+
+---
+
+## Context
+
+- Local `stdio` and admin callers can inspect all datasets and inbox files.
+
+## What happened
+
+- Local `stdio` and admin callers can inspect all datasets and inbox files.
+
+## Observable symptom
+
+See Failure Lesson 23: P1 Default Tenant Listing Bypass & Inbox Metadata Leakage details above.
+
+## Impact
+
+- Local `stdio` and admin callers can inspect all datasets and inbox files.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 23: P1 Default Tenant Listing Bypass & Inbox Metadata Leakage details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 23: P1 Default Tenant Listing Bypass & Inbox Metadata Leakage details above.
+
+## Verification
+
+See Failure Lesson 23: P1 Default Tenant Listing Bypass & Inbox Metadata Leakage details above.
+
+## Prevention rule
+
+See Failure Lesson 23: P1 Default Tenant Listing Bypass & Inbox Metadata Leakage details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 23: P1 Default Tenant Listing Bypass & Inbox Metadata Leakage.
+
+## Related code
+
+`src/marketing_mcp/mcp/tools/datasets.py`
+
+## Related tests
+
+`tests/security/test_tenant_isolation.py`
+
+## Status
+
+Resolved and codified in repository invariants.

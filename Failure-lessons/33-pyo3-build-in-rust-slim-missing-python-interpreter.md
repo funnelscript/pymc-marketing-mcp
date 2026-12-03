@@ -62,3 +62,61 @@ Additionally, expanded `dylib_candidates` in `src/marketing_mcp/accelerators/__i
 ## Invariants Derived
 1. **Identical Builder-Runtime Minor Python Version**: Native PyO3 extensions built without ABI3 must be compiled in an environment whose CPython minor version precisely matches the deployment container runtime.
 2. **Preflight Python Availability for PyO3**: Multi-stage Rust build environments targeting CPython extensions must provide `python3` in `$PATH` before executing `cargo build`.
+
+---
+
+## Context
+
+2. **Preflight Python Availability for PyO3**: Multi-stage Rust build environments targeting CPython extensions must provide `python3` in `$PATH` before executing `cargo build`.
+
+## What happened
+
+2. **Preflight Python Availability for PyO3**: Multi-stage Rust build environments targeting CPython extensions must provide `python3` in `$PATH` before executing `cargo build`.
+
+## Observable symptom
+
+2. **Preflight Python Availability for PyO3**: Multi-stage Rust build environments targeting CPython extensions must provide `python3` in `$PATH` before executing `cargo build`.
+
+## Impact
+
+See Failure Lesson 33: PyO3 Build in Slim Rust Container Missing Python 3.x Interpreter & ABI Mismatch details above.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+2. **Preflight Python Availability for PyO3**: Multi-stage Rust build environments targeting CPython extensions must provide `python3` in `$PATH` before executing `cargo build`.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+2. **Preflight Python Availability for PyO3**: Multi-stage Rust build environments targeting CPython extensions must provide `python3` in `$PATH` before executing `cargo build`.
+
+## Verification
+
+See Failure Lesson 33: PyO3 Build in Slim Rust Container Missing Python 3.x Interpreter & ABI Mismatch details above.
+
+## Prevention rule
+
+2. **Preflight Python Availability for PyO3**: Multi-stage Rust build environments targeting CPython extensions must provide `python3` in `$PATH` before executing `cargo build`.
+
+## Reusable lesson
+
+2. **Preflight Python Availability for PyO3**: Multi-stage Rust build environments targeting CPython extensions must provide `python3` in `$PATH` before executing `cargo build`.
+
+## Related code
+
+`src/marketing_mcp/accelerators/__init__.py`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

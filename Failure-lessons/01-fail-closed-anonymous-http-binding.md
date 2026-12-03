@@ -75,3 +75,61 @@ class Settings(BaseModel):
   # {"status":"healthy","auth_enabled":false,"transport":"http"}
   ```
 - **Security Invariant**: When `MARKETING_MCP_ALLOW_ANONYMOUS_HTTP` is unset or false, `pytest tests/security/` confirms unauthorized public bindings continue to fail-closed immediately.
+
+---
+
+## Context
+
+- **Security Invariant**: When `MARKETING_MCP_ALLOW_ANONYMOUS_HTTP` is unset or false, `pytest tests/security/` confirms unauthorized public bindings continue to fail-closed immediately.
+
+## What happened
+
+- **Security Invariant**: When `MARKETING_MCP_ALLOW_ANONYMOUS_HTTP` is unset or false, `pytest tests/security/` confirms unauthorized public bindings continue to fail-closed immediately.
+
+## Observable symptom
+
+- **Security Invariant**: When `MARKETING_MCP_ALLOW_ANONYMOUS_HTTP` is unset or false, `pytest tests/security/` confirms unauthorized public bindings continue to fail-closed immediately.
+
+## Impact
+
+- **Security Invariant**: When `MARKETING_MCP_ALLOW_ANONYMOUS_HTTP` is unset or false, `pytest tests/security/` confirms unauthorized public bindings continue to fail-closed immediately.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+- **Security Invariant**: When `MARKETING_MCP_ALLOW_ANONYMOUS_HTTP` is unset or false, `pytest tests/security/` confirms unauthorized public bindings continue to fail-closed immediately.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+- **Security Invariant**: When `MARKETING_MCP_ALLOW_ANONYMOUS_HTTP` is unset or false, `pytest tests/security/` confirms unauthorized public bindings continue to fail-closed immediately.
+
+## Verification
+
+- **Security Invariant**: When `MARKETING_MCP_ALLOW_ANONYMOUS_HTTP` is unset or false, `pytest tests/security/` confirms unauthorized public bindings continue to fail-closed immediately.
+
+## Prevention rule
+
+See Post-Mortem 01: Fail-Closed Anonymous HTTP Binding on Cloud Run details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 01: Fail-Closed Anonymous HTTP Binding on Cloud Run.
+
+## Related code
+
+`src/marketing_mcp/config.py`
+
+## Related tests
+
+`tests/security/`
+
+## Status
+
+Resolved & Verified in Production

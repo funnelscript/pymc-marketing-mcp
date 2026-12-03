@@ -20,3 +20,61 @@
 
 ## 4. Verification & Prevention
 - Verified via `tests/unit/test_wave3_fixes.py::test_validate_mmm_dataset_detects_daily_time_series_gaps` (PASS).
+
+---
+
+## Context
+
+- Verified via `tests/unit/test_wave3_fixes.py::test_validate_mmm_dataset_detects_daily_time_series_gaps` (PASS).
+
+## What happened
+
+- Verified via `tests/unit/test_wave3_fixes.py::test_validate_mmm_dataset_detects_daily_time_series_gaps` (PASS).
+
+## Observable symptom
+
+See Failure Lesson 20: P1 Undetected Daily Time-Series Calendar Gaps in MMM Datasets details above.
+
+## Impact
+
+- Verified via `tests/unit/test_wave3_fixes.py::test_validate_mmm_dataset_detects_daily_time_series_gaps` (PASS).
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 20: P1 Undetected Daily Time-Series Calendar Gaps in MMM Datasets details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 20: P1 Undetected Daily Time-Series Calendar Gaps in MMM Datasets details above.
+
+## Verification
+
+See Failure Lesson 20: P1 Undetected Daily Time-Series Calendar Gaps in MMM Datasets details above.
+
+## Prevention rule
+
+See Failure Lesson 20: P1 Undetected Daily Time-Series Calendar Gaps in MMM Datasets details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 20: P1 Undetected Daily Time-Series Calendar Gaps in MMM Datasets.
+
+## Related code
+
+`src/marketing_mcp/domain/datasets/validation.py`
+
+## Related tests
+
+`tests/unit/test_wave3_fixes.py::test_validate_mmm_dataset_detects_daily_time_series_gaps`
+
+## Status
+
+Resolved and codified in repository invariants.

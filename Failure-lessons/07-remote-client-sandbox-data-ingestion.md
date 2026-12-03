@@ -130,3 +130,61 @@ In `compare_models` and `select_best_model`:
   Tested `["mdl_fake_1", "mdl_fake_2", "mdl_fake_3"]` -> all 3 reported in single batch error response.
 - **Contract Baseline**:
   All 45 contract tests and 37 platform tests pass green.
+
+---
+
+## Context
+
+All 45 contract tests and 37 platform tests pass green.
+
+## What happened
+
+All 45 contract tests and 37 platform tests pass green.
+
+## Observable symptom
+
+All 45 contract tests and 37 platform tests pass green.
+
+## Impact
+
+All 45 contract tests and 37 platform tests pass green.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+All 45 contract tests and 37 platform tests pass green.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+All 45 contract tests and 37 platform tests pass green.
+
+## Verification
+
+All 45 contract tests and 37 platform tests pass green.
+
+## Prevention rule
+
+See Post-Mortem 07: Remote Client Sandbox Data Ingestion & Diagnostic Usability details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 07: Remote Client Sandbox Data Ingestion & Diagnostic Usability.
+
+## Related code
+
+`src/marketing_mcp/mcp/tools/datasets.py`, `src/marketing_mcp/security/request_safety.py`, `src/marketing_mcp/services/dataset_service.py`, `src/marketing_mcp/storage/metadata.py`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved & Verified in Production

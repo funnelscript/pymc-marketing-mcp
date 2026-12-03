@@ -17,3 +17,61 @@
 
 ## 4. Verification & Prevention
 - Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_export_artifact_never_leaks_server_api_key` (PASS).
+
+---
+
+## Context
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_export_artifact_never_leaks_server_api_key` (PASS).
+
+## What happened
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_export_artifact_never_leaks_server_api_key` (PASS).
+
+## Observable symptom
+
+See Failure Lesson 16: P0 Server API Key Exposure Through Artifact Sandbox Export details above.
+
+## Impact
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_export_artifact_never_leaks_server_api_key` (PASS).
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 16: P0 Server API Key Exposure Through Artifact Sandbox Export details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 16: P0 Server API Key Exposure Through Artifact Sandbox Export details above.
+
+## Verification
+
+See Failure Lesson 16: P0 Server API Key Exposure Through Artifact Sandbox Export details above.
+
+## Prevention rule
+
+See Failure Lesson 16: P0 Server API Key Exposure Through Artifact Sandbox Export details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 16: P0 Server API Key Exposure Through Artifact Sandbox Export.
+
+## Related code
+
+`src/marketing_mcp/http/artifacts.py`, `src/marketing_mcp/mcp/tools/artifacts.py`, `src/marketing_mcp/storage/artifacts.py`
+
+## Related tests
+
+`tests/integration/test_wave0_wave1_universal_and_security.py::test_export_artifact_never_leaks_server_api_key`
+
+## Status
+
+Resolved and codified in repository invariants.

@@ -1,35 +1,35 @@
 # Lesson 54: Atomic Direct-Operation Admission and Scoped Canonical Identities
 
-### Context
+## Context
 Direct-operation concurrency and cancellation guard (`src/marketing_mcp/jobs/operation_guard.py`) managing in-flight synchronous and heavy threadpool operations (`fit_mmm`, `optimize_budget`, `transform_ad_export`).
 
-### What happened
+## What happened
 `run_tracked_executor()` originally checked `_active` operations under `_lock`, released the lock, and then called `register_operation()`, which acquired the lock a second time. In concurrent execution scenarios, two identical requests arrived simultaneously, both passed the initial check before either registered, and both started duplicate heavy CPU operations.
 
 Additionally, operation identity was originally un-scoped or keyed on raw string labels, creating multi-tenant collisions where one tenant's operation could conflict with another's.
 
-### Observable symptom
+## Observable symptom
 Under concurrent load or adversarial test barriers:
 ```text
 AssertionError: Expected DomainError('OPERATION_ALREADY_RUNNING'), but both concurrent requests were admitted
 ```
 Two identical operations executed concurrently in separate threads, duplicating CPU/GPU compute and causing race conditions on shared disk artifacts.
 
-### Impact
+## Impact
 - **Performance & Cloud Cost**: Redundant MCMC sampling and optimization runs wasted compute capacity.
 - **Multi-Tenant Safety**: Un-scoped keys could cause cross-tenant throttling or false collision rejections when different tenants submitted jobs with default parameters.
 
-### Incorrect assumption
+## Incorrect assumption
 Assumed that separating "check if running" from "register operation" into two sequential lock acquisitions was safe because both touched the same underlying dictionary.
 
-### Root cause
+## Root cause
 **Confirmed**.
 Classic Time-of-Check to Time-of-Use (TOCTOU) race condition between scanning `_active` and inserting into `_active`.
 
-### Why the architecture allowed it
+## Why the architecture allowed it
 The check was placed in the outer caller (`run_tracked_executor`) while registration was placed in a helper method (`register_operation`), splitting what should have been an atomic critical section.
 
-### Fix
+## Fix
 1. Consolidated check-and-insert into a single atomic critical section inside `register_operation()`:
 ```python
 # In src/marketing_mcp/jobs/operation_guard.py
@@ -74,24 +74,24 @@ def canonical_operation_identity(
     return f"op_ident_{op_type}_{digest}"
 ```
 
-### Verification
+## Verification
 - `tests/unit/test_heavy_tools_cancellation.py::test_concurrent_duplicate_operation_admission_is_atomic` (barrier synchronization testing 2 simultaneous threads arriving at the exact same instant)
 - `tests/unit/test_heavy_tools_cancellation.py::test_canonical_operation_identity_isolation`
 
-### Prevention rule
+## Prevention rule
 > **In-flight resource admission must be atomic within a single lock acquisition; never release a lock between checking for existing execution and registering new execution.**
 
-### Reusable lesson
+## Reusable lesson
 Operation deduplication and concurrency control must follow atomic test-and-set semantics. Multi-tenant operations must include tenant and principal identity in their deduplication keys to prevent cross-tenant collision.
 
-### Related code
+## Related code
 - `src/marketing_mcp/jobs/operation_guard.py`
 - `src/marketing_mcp/mcp/tools/datasets.py`
 - `src/marketing_mcp/mcp/tools/decisions.py`
 - `src/marketing_mcp/mcp/tools/mmm.py`
 
-### Related tests
+## Related tests
 - `tests/unit/test_heavy_tools_cancellation.py`
 
-### Status
+## Status
 Solved (commit `1402af8`, merged in `69f6280`)

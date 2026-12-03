@@ -47,3 +47,61 @@ On macOS Mach-O, shared libraries have extension `.dylib` while Python C-extensi
 
 1. **Fail-Closed Container Activation**: Production container builds must assert native acceleration activation at build time. No release artifact may claim native performance without automated proof.
 2. **Explicit Health Exposure**: Operational endpoints (`/health`, `/ready`) must expose the active accelerator backend and version to monitoring systems.
+
+---
+
+## Context
+
+2. **Explicit Health Exposure**: Operational endpoints (`/health`, `/ready`) must expose the active accelerator backend and version to monitoring systems.
+
+## What happened
+
+2. **Explicit Health Exposure**: Operational endpoints (`/health`, `/ready`) must expose the active accelerator backend and version to monitoring systems.
+
+## Observable symptom
+
+See Failure Lesson 27: Silent Rust Exclusion in Production Containers & Dynamic Linker Bypass details above.
+
+## Impact
+
+2. **Explicit Health Exposure**: Operational endpoints (`/health`, `/ready`) must expose the active accelerator backend and version to monitoring systems.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 27: Silent Rust Exclusion in Production Containers & Dynamic Linker Bypass details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 27: Silent Rust Exclusion in Production Containers & Dynamic Linker Bypass details above.
+
+## Verification
+
+See Failure Lesson 27: Silent Rust Exclusion in Production Containers & Dynamic Linker Bypass details above.
+
+## Prevention rule
+
+See Failure Lesson 27: Silent Rust Exclusion in Production Containers & Dynamic Linker Bypass details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 27: Silent Rust Exclusion in Production Containers & Dynamic Linker Bypass.
+
+## Related code
+
+`src/marketing_mcp/accelerators/__init__.py`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

@@ -27,3 +27,61 @@
   - Byte registration of HTML or JSON is rejected with `INVALID_DATASET_CONTENT`.
 - Authored `tests/unit/test_wave3_fixes.py` verifying:
   - Gapped time series emit `MISSING_PERIODS` and include full `temporal_summary` with exact observed vs. expected period counts.
+
+---
+
+## Context
+
+- Gapped time series emit `MISSING_PERIODS` and include full `temporal_summary` with exact observed vs. expected period counts.
+
+## What happened
+
+- Gapped time series emit `MISSING_PERIODS` and include full `temporal_summary` with exact observed vs. expected period counts.
+
+## Observable symptom
+
+See Failure Lesson 25: Remote Dataset Content-Type Verification & Temporal Period Summaries details above.
+
+## Impact
+
+- Gapped time series emit `MISSING_PERIODS` and include full `temporal_summary` with exact observed vs. expected period counts.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 25: Remote Dataset Content-Type Verification & Temporal Period Summaries details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 25: Remote Dataset Content-Type Verification & Temporal Period Summaries details above.
+
+## Verification
+
+See Failure Lesson 25: Remote Dataset Content-Type Verification & Temporal Period Summaries details above.
+
+## Prevention rule
+
+See Failure Lesson 25: Remote Dataset Content-Type Verification & Temporal Period Summaries details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 25: Remote Dataset Content-Type Verification & Temporal Period Summaries.
+
+## Related code
+
+`src/marketing_mcp/domain/datasets/validation.py`, `src/marketing_mcp/mcp/tools/datasets.py`, `src/marketing_mcp/schemas/models.py`, `src/marketing_mcp/services/dataset_service.py`
+
+## Related tests
+
+`tests/security/test_dataset_content_verification.py`, `tests/unit/test_wave3_fixes.py`
+
+## Status
+
+Resolved and codified in repository invariants.

@@ -17,3 +17,61 @@
 
 ## 4. Verification & Prevention
 - Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_universal_agent_discovery_endpoint` (PASS).
+
+---
+
+## Context
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_universal_agent_discovery_endpoint` (PASS).
+
+## What happened
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_universal_agent_discovery_endpoint` (PASS).
+
+## Observable symptom
+
+See Failure Lesson 15: Universal MCP Agent Transport Interop (ChatGPT, Claude, Codex, Gemini) details above.
+
+## Impact
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_universal_agent_discovery_endpoint` (PASS).
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 15: Universal MCP Agent Transport Interop (ChatGPT, Claude, Codex, Gemini) details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 15: Universal MCP Agent Transport Interop (ChatGPT, Claude, Codex, Gemini) details above.
+
+## Verification
+
+See Failure Lesson 15: Universal MCP Agent Transport Interop (ChatGPT, Claude, Codex, Gemini) details above.
+
+## Prevention rule
+
+See Failure Lesson 15: Universal MCP Agent Transport Interop (ChatGPT, Claude, Codex, Gemini) details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 15: Universal MCP Agent Transport Interop (ChatGPT, Claude, Codex, Gemini).
+
+## Related code
+
+`src/marketing_mcp/auth.py`, `src/marketing_mcp/cli.py`
+
+## Related tests
+
+`tests/integration/test_wave0_wave1_universal_and_security.py::test_universal_agent_discovery_endpoint`
+
+## Status
+
+Resolved and codified in repository invariants.

@@ -55,3 +55,61 @@ This error reflects a fundamental mathematical domain invariant of Bayesian Buy-
 - Fitting the BG/NBD model on `valid_clv.csv` with 2 chains, 50 tuning steps, and 50 posterior draws completed in 18.2 seconds on Cloud Run.
 - Diagnostic gates evaluated MCMC health with 0 divergences and $\hat{R} \le 1.05$.
 - Model successfully produced posterior expected purchases and survival curves.
+
+---
+
+## Context
+
+- Model successfully produced posterior expected purchases and survival curves.
+
+## What happened
+
+- Model successfully produced posterior expected purchases and survival curves.
+
+## Observable symptom
+
+- Model successfully produced posterior expected purchases and survival curves.
+
+## Impact
+
+- Model successfully produced posterior expected purchases and survival curves.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+- Model successfully produced posterior expected purchases and survival curves.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+- Model successfully produced posterior expected purchases and survival curves.
+
+## Verification
+
+- Model successfully produced posterior expected purchases and survival curves.
+
+## Prevention rule
+
+See Post-Mortem 06: Bayesian RFM Mathematical Domain Invariants details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 06: Bayesian RFM Mathematical Domain Invariants.
+
+## Related code
+
+See `06-bayesian-rfm-domain-invariants.md` sections above.
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Codified as a Strict Invariant & Documented

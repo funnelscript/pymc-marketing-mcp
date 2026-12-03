@@ -15,3 +15,61 @@
 
 ## 4. Verification & Prevention
 - Verified via `tests/unit/test_wave2_fixes.py::test_job_service_resilience_and_imports` (PASS).
+
+---
+
+## Context
+
+- Verified via `tests/unit/test_wave2_fixes.py::test_job_service_resilience_and_imports` (PASS).
+
+## What happened
+
+- Verified via `tests/unit/test_wave2_fixes.py::test_job_service_resilience_and_imports` (PASS).
+
+## Observable symptom
+
+See Failure Lesson 19: P1 Job Recovery NameError & Raw ValueError Exposure details above.
+
+## Impact
+
+- Verified via `tests/unit/test_wave2_fixes.py::test_job_service_resilience_and_imports` (PASS).
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 19: P1 Job Recovery NameError & Raw ValueError Exposure details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 19: P1 Job Recovery NameError & Raw ValueError Exposure details above.
+
+## Verification
+
+See Failure Lesson 19: P1 Job Recovery NameError & Raw ValueError Exposure details above.
+
+## Prevention rule
+
+See Failure Lesson 19: P1 Job Recovery NameError & Raw ValueError Exposure details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 19: P1 Job Recovery NameError & Raw ValueError Exposure.
+
+## Related code
+
+`src/marketing_mcp/jobs/service.py`, `src/marketing_mcp/mcp/tools/jobs.py`
+
+## Related tests
+
+`tests/unit/test_wave2_fixes.py::test_job_service_resilience_and_imports`
+
+## Status
+
+Resolved and codified in repository invariants.

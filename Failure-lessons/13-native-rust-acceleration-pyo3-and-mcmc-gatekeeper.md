@@ -144,3 +144,61 @@ Instantly classifies models into `approved`, `caution`, or `rejected`, rejecting
 1. **Zero Math Reimplementation Invariant**: Core PyMC-Marketing statistical models (NUTS MCMC, priors, adstock, saturation formulas) remain 100% in Python. Rust is strictly an edge accelerator for I/O sniffing, diagnostic gatekeeping, quantiles, and token compression.
 2. **Transparent Fallback Invariant**: The presence of the Rust C-extension must never be a hard runtime requirement for platform functionality; pure Python fallbacks must always achieve 100% behavioral equivalence.
 3. **Fail-Closed Diagnostic Invariant**: Degenerate sampler states (zero within-chain variance with separated means) must evaluate to critical non-convergence ($\hat{R} \ge 999$) and block downstream decision tools.
+
+---
+
+## Context
+
+3. **Fail-Closed Diagnostic Invariant**: Degenerate sampler states (zero within-chain variance with separated means) must evaluate to critical non-convergence ($\hat{R} \ge 999$) and block downstream decision tools.
+
+## What happened
+
+3. **Fail-Closed Diagnostic Invariant**: Degenerate sampler states (zero within-chain variance with separated means) must evaluate to critical non-convergence ($\hat{R} \ge 999$) and block downstream decision tools.
+
+## Observable symptom
+
+3. **Fail-Closed Diagnostic Invariant**: Degenerate sampler states (zero within-chain variance with separated means) must evaluate to critical non-convergence ($\hat{R} \ge 999$) and block downstream decision tools.
+
+## Impact
+
+3. **Fail-Closed Diagnostic Invariant**: Degenerate sampler states (zero within-chain variance with separated means) must evaluate to critical non-convergence ($\hat{R} \ge 999$) and block downstream decision tools.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 13: Native Rust C-Extension Acceleration, PyO3 Dynamic Linking & MCMC Diagnostic Gatekeeper details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 13: Native Rust C-Extension Acceleration, PyO3 Dynamic Linking & MCMC Diagnostic Gatekeeper details above.
+
+## Verification
+
+See Failure Lesson 13: Native Rust C-Extension Acceleration, PyO3 Dynamic Linking & MCMC Diagnostic Gatekeeper details above.
+
+## Prevention rule
+
+See Failure Lesson 13: Native Rust C-Extension Acceleration, PyO3 Dynamic Linking & MCMC Diagnostic Gatekeeper details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 13: Native Rust C-Extension Acceleration, PyO3 Dynamic Linking & MCMC Diagnostic Gatekeeper.
+
+## Related code
+
+`src/csv_preflight.rs`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

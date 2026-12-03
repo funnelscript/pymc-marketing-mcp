@@ -1,6 +1,6 @@
 # Coding Agent Brief: Implement the Revised Core Capability Roadmap
 
-Repository: `https://github.com/imMamdouhaboammar/pymc-marketing-mcp`
+Repository: `https://github.com/funnelscript/pymc-marketing-mcp`
 
 ## Mission
 

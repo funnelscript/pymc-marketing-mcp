@@ -6,7 +6,7 @@ This document captures durable failure lessons, root causes, and architectural i
 
 ## CLV-REG-001: Typed Model Identity Resolution Asymmetry
 
-### What happened
+## What happened
 After successfully fitting a CLV model using `fit_clv_model`, the tool response returned `model_id: "clv_bg_nbd_98234"`. However, when the caller subsequently passed this exact identifier to `get_clv_model(model_id="clv_bg_nbd_98234")` or `predict_clv(model_id="clv_bg_nbd_98234")`, the lookup failed with:
 ```text
 ModelNotFoundError: Model 'clv_bg_nbd_98234' not found in registry
@@ -17,14 +17,14 @@ Conversely, if the caller passed the bare UUID `"98234"`, some endpoints succeed
 * **Workflow Disruption**: In autonomous multi-tool agent workflows (e.g. `fit_clv_model` $\to$ `predict_clv` $\to$ `calculate_clv`), the inability to resolve an ID emitted by the immediately preceding tool breaks the automation loop.
 * **Confusing Developer Experience**: Callers could see the model in database tables or logs, but programmatic API lookups insisted it did not exist.
 
-### Observable symptom
+## Observable symptom
 * Intermittent `ModelNotFoundError` on newly created models.
 * ID lookup sensitivity: endpoints requiring `clv:id`, `clv_bg_nbd:id`, or raw `id` without uniform normalization.
 
 ### Initial assumption
 Developers assumed that separate service modules (`MMMService` and `CLVService`) could each manage their own ID conventions and prefixing rules independently.
 
-### Root cause
+## Root cause
 * **Status**: Confirmed.
 * **Decoupled Key Formatting**:
   - The model fitting tool saved records into metadata storage using a prefixed key (e.g., `f"clv_bg_nbd_{model_uuid}"`).
@@ -35,7 +35,7 @@ Developers assumed that separate service modules (`MMMService` and `CLVService`)
 ### Why the system allowed it
 The repository had multiple ad-hoc dictionary lookup and SQL query patterns scattered across different service classes instead of routing through a single canonical registry resolver.
 
-### Fix
+## Fix
 1. **Canonical Resolver Gateway**: Implemented `ModelRegistry.resolve(model_id, expected_type=None)` in `src/marketing_mcp/storage/metadata.py` and `services/`:
    - Normalizes input IDs: handles bare UUIDs (`"98234"`), prefixed strings (`"clv:98234"`, `"clv_bg_nbd_98234"`), and URI schemes (`"model://mmm/98234"`).
    - Resolves canonical database records regardless of the format supplied by the caller.
@@ -43,14 +43,14 @@ The repository had multiple ad-hoc dictionary lookup and SQL query patterns scat
    - If the model exists but belongs to a different family, it raises `ModelTypeMismatchError` (400) rather than `ModelNotFoundError` (404), providing clear diagnostic feedback.
 3. **Canonical Output Formatting**: All API responses now emit canonical, prefixed identifiers that round-trip cleanly into all consumer endpoints.
 
-### Verification
+## Verification
 * `tests/unit/test_hard_test_remediation.py::test_unified_model_registry_resolution_across_types`
 * Verifies that bare UUIDs, prefixed keys, and typed queries resolve to the exact same underlying model record across both MMM and CLV workflows.
 
-### Prevention rule
+## Prevention rule
 > **Rule**: Model identity and resolution must have one canonical implementation. All endpoints must resolve model records through a centralized resolver that normalizes prefixes and verifies type invariants.
 
-### Reusable lesson
+## Reusable lesson
 Whenever entity identifiers are namespaced or prefixed by type, enforce bidirectional normalization in a single resolver module. Never allow individual endpoint handlers to concatenate or slice ID strings.
 
 ### Related failures
@@ -65,3 +65,33 @@ Whenever entity identifiers are namespaced or prefixed by type, enforce bidirect
 * `src/marketing_mcp/services/clv_service.py`: Unified CLV model lookup and validation
 * `src/marketing_mcp/errors.py`: [`ModelTypeMismatchError`](file:///Users/mamdouhaboammar/Documents/pymc-unified-platform-spec/pymc-marketing-mcp/src/marketing_mcp/errors.py)
 * `tests/unit/test_hard_test_remediation.py`: Registry resolution parity tests
+
+---
+
+## Context
+
+See Failure Lessons: Model Registry & Identity Resolution details above.
+
+## Impact
+
+* **Workflow Disruption**: In autonomous multi-tool agent workflows (e.g. `fit_clv_model` $\to$ `predict_clv` $\to$ `calculate_clv`), the inability to resolve an ID emitted by the immediately preceding tool breaks the automation loop.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Related code
+
+`src/marketing_mcp/errors.py`, `src/marketing_mcp/services/clv_service.py`, `src/marketing_mcp/storage/metadata.py`
+
+## Related tests
+
+`tests/unit/test_hard_test_remediation.py`, `tests/unit/test_hard_test_remediation.py::test_unified_model_registry_resolution_across_types`
+
+## Status
+
+Confirmed.

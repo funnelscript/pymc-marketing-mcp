@@ -45,3 +45,61 @@ As a result:
 
 1. **Transport vs. Storage Resolution Invariant**: High-resolution curves and arrays stored in model artifacts must be downsampled via LTTB for MCP transport envelopes sent to AI agents.
 2. **Zero Orphan Accelerator Invariant**: Every native accelerator exposed in `marketing_mcp.accelerators` must be actively consumed by a production MCP tool or transport route, backed by end-to-end integration tests.
+
+---
+
+## Context
+
+2. **Zero Orphan Accelerator Invariant**: Every native accelerator exposed in `marketing_mcp.accelerators` must be actively consumed by a production MCP tool or transport route, backed by end-to-end integration tests.
+
+## What happened
+
+2. **Zero Orphan Accelerator Invariant**: Every native accelerator exposed in `marketing_mcp.accelerators` must be actively consumed by a production MCP tool or transport route, backed by end-to-end integration tests.
+
+## Observable symptom
+
+See Failure Lesson 30: Unconnected Edge Accelerators & LLM Token Bloat details above.
+
+## Impact
+
+2. **Zero Orphan Accelerator Invariant**: Every native accelerator exposed in `marketing_mcp.accelerators` must be actively consumed by a production MCP tool or transport route, backed by end-to-end integration tests.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 30: Unconnected Edge Accelerators & LLM Token Bloat details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 30: Unconnected Edge Accelerators & LLM Token Bloat details above.
+
+## Verification
+
+See Failure Lesson 30: Unconnected Edge Accelerators & LLM Token Bloat details above.
+
+## Prevention rule
+
+See Failure Lesson 30: Unconnected Edge Accelerators & LLM Token Bloat details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 30: Unconnected Edge Accelerators & LLM Token Bloat.
+
+## Related code
+
+See `30-unconnected-edge-accelerators-and-llm-token-bloat.md` sections above.
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

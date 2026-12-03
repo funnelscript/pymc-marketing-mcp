@@ -1,7 +1,7 @@
 # PyMC Marketing MCP
 
-[![Tests](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/imMamdouhaboammar/49445bb38f7e2e299235c6a04299e75f/raw/pymc_marketing_mcp_tests.json)](https://github.com/imMamdouhaboammar/pymc-marketing-mcp/actions)
-[![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/imMamdouhaboammar/49445bb38f7e2e299235c6a04299e75f/raw/pymc_marketing_mcp_coverage.json)](https://github.com/imMamdouhaboammar/pymc-marketing-mcp/actions)
+[![Tests](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/imMamdouhaboammar/49445bb38f7e2e299235c6a04299e75f/raw/pymc_marketing_mcp_tests.json)](https://github.com/funnelscript/pymc-marketing-mcp/actions)
+[![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/imMamdouhaboammar/49445bb38f7e2e299235c6a04299e75f/raw/pymc_marketing_mcp_coverage.json)](https://github.com/funnelscript/pymc-marketing-mcp/actions)
 ![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
 ![PyMC-Marketing](https://img.shields.io/badge/PyMC--Marketing-1.x-233D4D)
 ![MCP](https://img.shields.io/badge/MCP-2.x-111111)
@@ -133,7 +133,7 @@ These restrictions are product behavior, not prompt conventions
 ### Install the development environment
 
 ```bash
-git clone https://github.com/imMamdouhaboammar/pymc-marketing-mcp.git
+git clone https://github.com/funnelscript/pymc-marketing-mcp.git
 cd pymc-marketing-mcp
 uv sync --frozen --extra dev
 ```

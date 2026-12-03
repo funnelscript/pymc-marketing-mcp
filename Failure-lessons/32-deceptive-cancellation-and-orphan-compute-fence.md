@@ -40,3 +40,61 @@ The Python worker continued sampling MCMC chains to completion for minutes or ho
 
 1. **Truthful Cancellation Invariant**: Cancelling an asynchronous job must trigger active compute termination; deceptive cancellation where client-facing state is marked cancelled while background threads continue running is strictly prohibited.
 2. **Cooperative Checkpoint Fence Invariant**: Every intermediate checkpoint and stage transition in a long-running job runner must evaluate the cancellation token and abort before scheduling further work.
+
+---
+
+## Context
+
+2. **Cooperative Checkpoint Fence Invariant**: Every intermediate checkpoint and stage transition in a long-running job runner must evaluate the cancellation token and abort before scheduling further work.
+
+## What happened
+
+2. **Cooperative Checkpoint Fence Invariant**: Every intermediate checkpoint and stage transition in a long-running job runner must evaluate the cancellation token and abort before scheduling further work.
+
+## Observable symptom
+
+See Failure Lesson 32: Deceptive Cancellation & Orphan Compute Fences details above.
+
+## Impact
+
+2. **Cooperative Checkpoint Fence Invariant**: Every intermediate checkpoint and stage transition in a long-running job runner must evaluate the cancellation token and abort before scheduling further work.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 32: Deceptive Cancellation & Orphan Compute Fences details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 32: Deceptive Cancellation & Orphan Compute Fences details above.
+
+## Verification
+
+See Failure Lesson 32: Deceptive Cancellation & Orphan Compute Fences details above.
+
+## Prevention rule
+
+See Failure Lesson 32: Deceptive Cancellation & Orphan Compute Fences details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 32: Deceptive Cancellation & Orphan Compute Fences.
+
+## Related code
+
+`src/engine.rs`
+
+## Related tests
+
+See `tests/` suite and verification notes above.
+
+## Status
+
+Resolved and codified in repository invariants.

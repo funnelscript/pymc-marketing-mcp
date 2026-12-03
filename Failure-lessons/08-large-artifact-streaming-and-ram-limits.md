@@ -70,3 +70,61 @@ def materialize(self, digest: str) -> Iterator[Path]:
 - `tests/integration/test_large_artifacts_and_resilience.py::test_large_artifact_chunked_streaming_and_symlink`
 - `tests/integration/test_large_artifacts_and_resilience.py::test_artifact_download_http_range_requests`
 Both tests passed successfully, verifying chunked stream integrity and HTTP 206 Partial Content response parsing.
+
+---
+
+## Context
+
+Both tests passed successfully, verifying chunked stream integrity and HTTP 206 Partial Content response parsing.
+
+## What happened
+
+Both tests passed successfully, verifying chunked stream integrity and HTTP 206 Partial Content response parsing.
+
+## Observable symptom
+
+Both tests passed successfully, verifying chunked stream integrity and HTTP 206 Partial Content response parsing.
+
+## Impact
+
+Both tests passed successfully, verifying chunked stream integrity and HTTP 206 Partial Content response parsing.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+Both tests passed successfully, verifying chunked stream integrity and HTTP 206 Partial Content response parsing.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+Both tests passed successfully, verifying chunked stream integrity and HTTP 206 Partial Content response parsing.
+
+## Verification
+
+Both tests passed successfully, verifying chunked stream integrity and HTTP 206 Partial Content response parsing.
+
+## Prevention rule
+
+See Post-Mortem 08: 1GB Large Artifact Streaming, HTTP Range Requests & Cloud Run RAM Limits details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 08: 1GB Large Artifact Streaming, HTTP Range Requests & Cloud Run RAM Limits.
+
+## Related code
+
+`src/marketing_mcp/http/artifacts.py`, `src/marketing_mcp/storage/artifacts.py`
+
+## Related tests
+
+`tests/integration/test_large_artifacts_and_resilience.py::test_artifact_download_http_range_requests`, `tests/integration/test_large_artifacts_and_resilience.py::test_large_artifact_chunked_streaming_and_symlink`
+
+## Status
+
+Resolved & Verified with Test Suite

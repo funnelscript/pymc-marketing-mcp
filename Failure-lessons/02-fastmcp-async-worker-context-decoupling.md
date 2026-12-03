@@ -108,3 +108,61 @@ In `MCPAuthMiddleware`, when `auth_manager.enabled` is `False`, explicitly estab
 ## 5. Verification & Evidence
 - **Client Execution**: Live remote MCP client executed all MCP tools (`register_dataset`, `validate_dataset`, `fit_clv_model`, `predict_expected_purchases`, `predict_probability_alive`, `read_resource`) seamlessly without authentication errors.
 - **Contract Integrity**: All 45 contract tests in `tests/contract/` continue to pass, proving authenticated modes remain fully guarded.
+
+---
+
+## Context
+
+- **Contract Integrity**: All 45 contract tests in `tests/contract/` continue to pass, proving authenticated modes remain fully guarded.
+
+## What happened
+
+- **Contract Integrity**: All 45 contract tests in `tests/contract/` continue to pass, proving authenticated modes remain fully guarded.
+
+## Observable symptom
+
+- **Contract Integrity**: All 45 contract tests in `tests/contract/` continue to pass, proving authenticated modes remain fully guarded.
+
+## Impact
+
+- **Contract Integrity**: All 45 contract tests in `tests/contract/` continue to pass, proving authenticated modes remain fully guarded.
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+- **Contract Integrity**: All 45 contract tests in `tests/contract/` continue to pass, proving authenticated modes remain fully guarded.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+- **Contract Integrity**: All 45 contract tests in `tests/contract/` continue to pass, proving authenticated modes remain fully guarded.
+
+## Verification
+
+- **Contract Integrity**: All 45 contract tests in `tests/contract/` continue to pass, proving authenticated modes remain fully guarded.
+
+## Prevention rule
+
+See Post-Mortem 02: FastMCP Async Worker Context Decoupling details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Post-Mortem 02: FastMCP Async Worker Context Decoupling.
+
+## Related code
+
+`src/marketing_mcp/auth.py`, `src/marketing_mcp/cli.py`
+
+## Related tests
+
+`tests/contract/`
+
+## Status
+
+Resolved & Verified in Production

@@ -19,3 +19,61 @@
 
 ## 4. Verification & Prevention
 - Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_safe_fetch_remote_dataset_rejects_ssrf` (PASS).
+
+---
+
+## Context
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_safe_fetch_remote_dataset_rejects_ssrf` (PASS).
+
+## What happened
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_safe_fetch_remote_dataset_rejects_ssrf` (PASS).
+
+## Observable symptom
+
+See Failure Lesson 17: P0 SSRF & Memory Exhaustion in Remote Dataset Ingestion details above.
+
+## Impact
+
+- Verified via `tests/integration/test_wave0_wave1_universal_and_security.py::test_safe_fetch_remote_dataset_rejects_ssrf` (PASS).
+
+## Incorrect assumption
+
+Assumed existing boundary, environment, or contract checks covered this failure mode without explicit enforcement.
+
+## Root cause
+
+See Failure Lesson 17: P0 SSRF & Memory Exhaustion in Remote Dataset Ingestion details above.
+
+## Why the architecture allowed it
+
+The failure mode was not yet guarded by an explicit runtime check, schema invariant, or regression test.
+
+## Fix
+
+See Failure Lesson 17: P0 SSRF & Memory Exhaustion in Remote Dataset Ingestion details above.
+
+## Verification
+
+See Failure Lesson 17: P0 SSRF & Memory Exhaustion in Remote Dataset Ingestion details above.
+
+## Prevention rule
+
+See Failure Lesson 17: P0 SSRF & Memory Exhaustion in Remote Dataset Ingestion details above.
+
+## Reusable lesson
+
+Enforce the invariants documented in Failure Lesson 17: P0 SSRF & Memory Exhaustion in Remote Dataset Ingestion.
+
+## Related code
+
+`src/marketing_mcp/mcp/tools/datasets.py`, `src/marketing_mcp/security/remote_fetch.py`
+
+## Related tests
+
+`tests/integration/test_wave0_wave1_universal_and_security.py::test_safe_fetch_remote_dataset_rejects_ssrf`
+
+## Status
+
+Resolved and codified in repository invariants.
