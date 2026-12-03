@@ -148,6 +148,9 @@ def test_complex_ads_sample_data_registration_and_inspection(tmp_path):
     assert "summary" in inspect_res, f"Inspection failed: {inspect_res}"
     summary = inspect_res["summary"]
     assert summary["rows"] == 3000
+    # Full semantic evidence must survive the configured MCP response limit.
+    assert inspect_res["evidence"]["semantic_contract"]
+    assert "semantic_contract" not in summary
     assert "revenue_usd" in summary["possible_targets"]
     assert any("spend" in ch for ch in summary["possible_channels"])
     assert summary["date_range"]["start"] is not None

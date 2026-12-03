@@ -49,7 +49,9 @@ def test_precached_tools_and_resources_sub_millisecond_handshake(platform_client
     assert t_tools < 0.001, f"tools/list took {t_tools*1000:.3f}ms, expected < 1.0ms"
     assert t_resources < 0.001, f"resources/list took {t_resources*1000:.3f}ms, expected < 1.0ms"
 
-    assert len(tools) == 50, f"Expected 50 tools, got {len(tools)}"
+    from tests.integration.test_mcp_discovery_snapshot import EXPECTED_TOOLS
+
+    assert {tool["name"] for tool in tools} == EXPECTED_TOOLS
     assert len(resources) == 16, f"Expected 16 resources, got {len(resources)}"
 
 

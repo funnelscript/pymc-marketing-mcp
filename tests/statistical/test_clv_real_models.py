@@ -123,6 +123,13 @@ def test_real_bg_nbd_and_gamma_gamma_workflow(clv_service):
     assert len(pa_res["customers"]) == 4
     assert 0.0 <= pa_res["summary"]["mean_p_alive"] <= 1.0
 
+    # 3b. Churn-Risk Cohorts on the real BG/NBD model
+    cohorts_res = clv_service.get_churn_risk_cohorts(p_rec.model_id, threshold=0.5)
+    assert "total_customers" in cohorts_res
+    assert cohorts_res["total_customers"] == 8
+    assert "at_risk_count" in cohorts_res
+    assert 0 <= cohorts_res["at_risk_count"] <= 8
+
     # 4. Fit Gamma-Gamma value model
     v_rec = clv_service.fit_value_model(
         FitValueModelInput(

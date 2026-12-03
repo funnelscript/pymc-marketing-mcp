@@ -92,7 +92,7 @@ def test_default_tenant_cannot_bypass_isolation(multi_tenant_env):
     assert res["summary"]["total_inbox_files"] == 0
 
 
-def test_admin_and_stdio_can_see_all_datasets_and_inbox(multi_tenant_env):
+def test_only_stdio_can_see_all_datasets_and_inbox(multi_tenant_env):
     server, app = multi_tenant_env
     # Stdio local caller
     ctx_stdio = ExecutionContext(
@@ -102,10 +102,10 @@ def test_admin_and_stdio_can_see_all_datasets_and_inbox(multi_tenant_env):
     assert res_stdio["summary"]["total_registered"] == 3
     assert res_stdio["summary"]["total_inbox_files"] == 1
 
-    # Admin HTTP caller
+    # Tenant admin HTTP caller: default tenant, no server-global authority
     ctx_admin = ExecutionContext(
         principal=Principal(subject="admin", auth_type="api_key", scopes=frozenset(["marketing:read", "marketing:admin"]))
     )
     res_admin = _call(server, "list_datasets", {}, ctx_admin)
-    assert res_admin["summary"]["total_registered"] == 3
-    assert res_admin["summary"]["total_inbox_files"] == 1
+    assert res_admin["summary"]["total_registered"] == 1
+    assert res_admin["summary"]["total_inbox_files"] == 0

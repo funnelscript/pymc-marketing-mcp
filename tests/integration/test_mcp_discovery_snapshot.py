@@ -69,6 +69,17 @@ EXPECTED_TOOLS = frozenset(
         "list_agentic_skills",
         "get_skill_guidance",
         "get_skill_workflow_map",
+        # Audited additions to the original 50-tool discovery contract.
+        "analyze_interrupted_time_series",
+        "discover_tools",
+        "fit_bass_model",
+        "get_server_config",
+        "get_server_instructions",
+        "predict_bass_adoption",
+        "predict_mmm",
+        "create_viz_spec",
+        "query_viz_spec",
+        "read_viz_state",
     }
 )
 

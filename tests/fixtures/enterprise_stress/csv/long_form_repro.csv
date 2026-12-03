@@ -1,0 +1,6 @@
+date,platform,spend,impressions,clicks,conversions,revenue,ctr,roas,country
+2025-01-01,Meta,100,1000,20,2,200,0.02,2.0,EG
+2025-01-01,Meta,200,3000,30,3,300,0.01,1.5,EG
+2025-01-01,Google,50,500,25,5,250,0.05,5.0,EG
+2025-01-03,Meta,100,1000,10,1,100,0.01,1.0,EG
+2025-01-03,Google,0,0,0,0,0,0.0,0.0,EG
