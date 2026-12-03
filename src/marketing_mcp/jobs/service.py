@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from collections.abc import Callable, Coroutine
 from typing import Any
@@ -32,13 +34,27 @@ class JobService:
         tenant_id = principal.tenant_id if principal else None
         owner = principal.subject if principal else "local"
 
-        # Check idempotency
-        if idempotency_key:
-            existing = self.repo.find_by_idempotency_key(idempotency_key, tenant_id=tenant_id)
-            if existing:
-                return existing
+        def replay(existing: JobRecord) -> JobRecord:
+            authorize_job(principal, existing.to_dict(), action="read")
+            if existing.job_type != job_type or existing.payload != payload:
+                raise DomainError(
+                    "IDEMPOTENCY_CONFLICT",
+                    "This idempotency key is already associated with a different job request.",
+                    next_action="Use the original request or choose a new idempotency key.",
+                )
+            return existing
 
-        job_id = f"job-{uuid.uuid4().hex[:12]}"
+        if idempotency_key:
+            # Reconcile historical IDs without exposing other tenants' jobs.
+            namespace = tenant_id or "default"
+            existing = self.repo.find_by_idempotency_key(idempotency_key, tenant_id=namespace)
+            if existing:
+                return replay(existing)
+            # Primary-key arbitration also covers concurrent initial misses.
+            canonical_key = json.dumps([namespace, idempotency_key], ensure_ascii=False).encode("utf-8")
+            job_id = "job-" + hashlib.sha256(canonical_key).hexdigest()
+        else:
+            job_id = f"job-{uuid.uuid4().hex[:12]}"
         record = JobRecord(
             job_id=job_id,
             job_type=job_type,
@@ -48,7 +64,12 @@ class JobService:
             idempotency_key=idempotency_key,
             payload=payload,
         )
-        created = self.repo.create_job(record)
+        if idempotency_key:
+            created, inserted = self.repo.create_job_once(record)
+            if not inserted:
+                return replay(created)
+        else:
+            created = self.repo.create_job(record)
         if runner_fn is not None:
             self.executor.submit(created, runner_fn)
         return created
@@ -66,6 +87,9 @@ class JobService:
         step: int = 0,
         total_steps: int = 1,
         state_data: dict[str, Any] | None = None,
+        *,
+        worker_id: str | None = None,
+        fence_token: int | None = None,
     ) -> JobCheckpoint:
         cp = JobCheckpoint(
             checkpoint_id=f"cp-{uuid.uuid4().hex[:10]}",
@@ -76,7 +100,7 @@ class JobService:
             progress_percent=progress_percent,
             state_data=state_data or {},
         )
-        self.repo.save_checkpoint(cp)
+        self.repo.save_checkpoint(cp, worker_id=worker_id, fence_token=fence_token)
         return cp
 
     def get_checkpoints(
@@ -133,7 +157,8 @@ class JobService:
         except DomainError as exc:
             if exc.code != "JOB_NOT_FOUND":
                 raise
-            job = self.repo.find_by_idempotency_key(job_id_or_key, tenant_id=tenant_id)
+            lookup_tenant = (tenant_id or "default") if principal and principal.auth_type != "stdio" else tenant_id
+            job = self.repo.find_by_idempotency_key(job_id_or_key, tenant_id=lookup_tenant)
             if job:
                 authorize_job(principal, job.to_dict(), action="read")
 

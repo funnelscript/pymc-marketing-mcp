@@ -15,6 +15,7 @@ class JobRepository(Protocol):
     """Abstract job repository protocol."""
 
     def create_job(self, record: JobRecord) -> JobRecord: ...
+    def create_job_once(self, record: JobRecord) -> tuple[JobRecord, bool]: ...
     def get_job(self, job_id: str, tenant_id: str | None = None) -> JobRecord: ...
     def update_job(
         self,
@@ -54,7 +55,13 @@ class JobRepository(Protocol):
     ) -> JobRecord: ...
     def request_cancellation(self, job_id: str) -> JobRecord: ...
     def recover_stale_running_jobs(self) -> int: ...
-    def save_checkpoint(self, checkpoint: JobCheckpoint) -> None: ...
+    def save_checkpoint(
+        self,
+        checkpoint: JobCheckpoint,
+        *,
+        worker_id: str | None = None,
+        fence_token: int | None = None,
+    ) -> None: ...
     def get_checkpoints(self, job_id: str) -> list[JobCheckpoint]: ...
     def get_latest_checkpoint(self, job_id: str) -> JobCheckpoint | None: ...
 
@@ -62,23 +69,35 @@ class JobRepository(Protocol):
 class SQLiteJobRepository:
     """SQLite implementation of JobRepository."""
 
+    _claim_selection_suffix = ""
+    _transition_selection_suffix = ""
+    _recovery_selection_suffix = ""
+
     def __init__(self, conn: sqlite3.Connection, lock: threading.RLock | None = None):
         self.conn = conn
         self._lock = lock if lock is not None else threading.RLock()
 
     def create_job(self, record: JobRecord) -> JobRecord:
+        created, _ = self._insert_job(record, ignore_existing=False)
+        return created
+
+    def create_job_once(self, record: JobRecord) -> tuple[JobRecord, bool]:
+        """Atomically claim a canonical job ID across independent connections."""
+        return self._insert_job(record, ignore_existing=True)
+
+    def _insert_job(self, record: JobRecord, *, ignore_existing: bool) -> tuple[JobRecord, bool]:
         with self._lock:
             now = datetime.now(UTC).isoformat()
             record.created_at = now
             record.updated_at = now
-            self.conn.execute(
+            cursor = self.conn.execute(
                 """
                 INSERT INTO jobs (
                     job_id, job_type, status, owner, tenant_id, idempotency_key,
                     created_at, updated_at, payload, result, error, lease_owner,
                     lease_expires_at, fence_token, attempts, max_attempts
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """ + (" ON CONFLICT(job_id) DO NOTHING" if ignore_existing else ""),
                 (
                     record.job_id,
                     record.job_type,
@@ -98,9 +117,12 @@ class SQLiteJobRepository:
                     record.max_attempts,
                 ),
             )
+            inserted = cursor.rowcount == 1
             if self.conn.in_transaction:
                 self.conn.commit()
-            return record
+            if ignore_existing and not inserted:
+                return self.get_job(record.job_id), False
+            return record, True
 
     def get_job(self, job_id: str, tenant_id: str | None = None) -> JobRecord:
         with self._lock:
@@ -211,43 +233,44 @@ class SQLiteJobRepository:
         """Atomically claim the oldest eligible queued job with a fenced lease."""
         if lease_seconds <= 0:
             raise ValueError("lease_seconds must be positive")
-        try:
-            self.conn.execute("BEGIN IMMEDIATE")
-            query = "SELECT job_id FROM jobs WHERE status = ? AND attempts < max_attempts"
-            params: list[Any] = [JobStatus.QUEUED.value]
-            if tenant_id is not None:
-                query += " AND tenant_id = ?"
-                params.append(tenant_id)
-            query += " ORDER BY created_at ASC, job_id ASC LIMIT 1"
-            row = self.conn.execute(query, params).fetchone()
-            if row is None:
-                self.conn.commit()
-                return None
+        with self._lock:
+            try:
+                self.conn.execute("BEGIN IMMEDIATE")
+                query = "SELECT job_id FROM jobs WHERE status = ? AND attempts < max_attempts"
+                params: list[Any] = [JobStatus.QUEUED.value]
+                if tenant_id is not None:
+                    query += " AND tenant_id = ?"
+                    params.append(tenant_id)
+                query += " ORDER BY created_at ASC, job_id ASC LIMIT 1" + self._claim_selection_suffix
+                row = self.conn.execute(query, params).fetchone()
+                if row is None:
+                    self.conn.commit()
+                    return None
 
-            now = datetime.now(UTC)
-            cursor = self.conn.execute(
-                """
-                UPDATE jobs
-                SET status = ?, updated_at = ?, lease_owner = ?, lease_expires_at = ?,
-                    fence_token = fence_token + 1, attempts = attempts + 1
-                WHERE job_id = ? AND status = ? AND attempts < max_attempts
-                """,
-                (
-                    JobStatus.RUNNING.value,
-                    now.isoformat(),
-                    worker_id,
-                    (now + timedelta(seconds=lease_seconds)).isoformat(),
-                    row["job_id"],
-                    JobStatus.QUEUED.value,
-                ),
-            )
-            self.conn.commit()
-            if cursor.rowcount != 1:  # pragma: no cover - BEGIN IMMEDIATE serializes SQLite writers
-                return None
-            return self.get_job(row["job_id"])
-        except Exception:
-            self.conn.rollback()
-            raise
+                now = datetime.now(UTC)
+                cursor = self.conn.execute(
+                    """
+                    UPDATE jobs
+                    SET status = ?, updated_at = ?, lease_owner = ?, lease_expires_at = ?,
+                        fence_token = fence_token + 1, attempts = attempts + 1
+                    WHERE job_id = ? AND status = ? AND attempts < max_attempts
+                    """,
+                    (
+                        JobStatus.RUNNING.value,
+                        now.isoformat(),
+                        worker_id,
+                        (now + timedelta(seconds=lease_seconds)).isoformat(),
+                        row["job_id"],
+                        JobStatus.QUEUED.value,
+                    ),
+                )
+                self.conn.commit()
+                if cursor.rowcount != 1:  # pragma: no cover - BEGIN IMMEDIATE serializes SQLite writers
+                    return None
+                return self.get_job(row["job_id"])
+            except Exception:
+                self.conn.rollback()
+                raise
 
     def renew_lease(
         self, job_id: str, *, worker_id: str, fence_token: int, lease_seconds: int = 60
@@ -286,94 +309,129 @@ class SQLiteJobRepository:
         """Commit one terminal result only when the lease and fence still match."""
         if status not in {JobStatus.SUCCEEDED, JobStatus.FAILED, JobStatus.CANCELLED}:
             raise ValueError("a claimed job can finish only in a terminal state")
-        try:
-            self.conn.execute("BEGIN IMMEDIATE")
-            row = self.conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
-            if row is None:
-                raise DomainError("JOB_NOT_FOUND", f"Job '{job_id}' was not found")
-            current = self._row_to_record(row)
-            if current.lease_owner != worker_id or current.fence_token != fence_token:
-                raise DomainError("STALE_JOB_CLAIM", "stale job claim cannot publish a result")
-            if current.status is JobStatus.CANCELLING and status is not JobStatus.CANCELLED:
-                raise DomainError("JOB_CANCELLED", "job cancellation prevents result publication")
-            if current.status not in {JobStatus.RUNNING, JobStatus.CANCELLING}:
-                raise DomainError("STALE_JOB_CLAIM", "stale job claim cannot publish a result")
-            validate_transition(current.status, status)
-            now = datetime.now(UTC).isoformat()
-            cursor = self.conn.execute(
-                """
-                UPDATE jobs
-                SET status = ?, result = ?, error = ?, updated_at = ?,
-                    lease_owner = NULL, lease_expires_at = NULL
-                WHERE job_id = ? AND status = ? AND lease_owner = ? AND fence_token = ?
-                """,
-                (
-                    status.value,
-                    json.dumps(result) if result is not None else None,
-                    json.dumps(error) if error is not None else None,
-                    now,
-                    job_id,
-                    current.status.value,
-                    worker_id,
-                    fence_token,
-                ),
-            )
-            if cursor.rowcount != 1:
-                raise DomainError("STALE_JOB_CLAIM", "stale job claim cannot publish a result")
-            self.conn.commit()
-            return self.get_job(job_id)
-        except Exception:
-            self.conn.rollback()
-            raise
+        with self._lock:
+            try:
+                self.conn.execute("BEGIN IMMEDIATE")
+                row = self.conn.execute(
+                    "SELECT * FROM jobs WHERE job_id = ?" + self._transition_selection_suffix,
+                    (job_id,),
+                ).fetchone()
+                if row is None:
+                    raise DomainError("JOB_NOT_FOUND", f"Job '{job_id}' was not found")
+                current = self._row_to_record(row)
+                if current.lease_owner != worker_id or current.fence_token != fence_token:
+                    raise DomainError("STALE_JOB_CLAIM", "stale job claim cannot publish a result")
+                if current.status is JobStatus.CANCELLING and status is not JobStatus.CANCELLED:
+                    raise DomainError("JOB_CANCELLED", "job cancellation prevents result publication")
+                if current.status not in {JobStatus.RUNNING, JobStatus.CANCELLING}:
+                    raise DomainError("STALE_JOB_CLAIM", "stale job claim cannot publish a result")
+                validate_transition(current.status, status)
+                now = datetime.now(UTC).isoformat()
+                cursor = self.conn.execute(
+                    """
+                    UPDATE jobs
+                    SET status = ?, result = ?, error = ?, updated_at = ?,
+                        lease_owner = NULL, lease_expires_at = NULL
+                    WHERE job_id = ? AND status = ? AND lease_owner = ? AND fence_token = ?
+                    """,
+                    (
+                        status.value,
+                        json.dumps(result) if result is not None else None,
+                        json.dumps(error) if error is not None else None,
+                        now,
+                        job_id,
+                        current.status.value,
+                        worker_id,
+                        fence_token,
+                    ),
+                )
+                if cursor.rowcount != 1:
+                    raise DomainError("STALE_JOB_CLAIM", "stale job claim cannot publish a result")
+                self.conn.commit()
+                return self.get_job(job_id)
+            except Exception:
+                self.conn.rollback()
+                raise
 
     def request_cancellation(self, job_id: str) -> JobRecord:
         """Make queued cancellation terminal and running cancellation worker-observable."""
-        try:
-            self.conn.execute("BEGIN IMMEDIATE")
-            row = self.conn.execute("SELECT * FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
-            if row is None:
-                raise DomainError("JOB_NOT_FOUND", f"Job '{job_id}' was not found")
-            current = self._row_to_record(row)
-            if current.status is JobStatus.QUEUED:
-                target = JobStatus.CANCELLED
-            elif current.status is JobStatus.RUNNING:
-                target = JobStatus.CANCELLING
-            else:
-                self.conn.commit()
-                return current
-            now = datetime.now(UTC).isoformat()
-            self.conn.execute(
-                "UPDATE jobs SET status = ?, updated_at = ? WHERE job_id = ? AND status = ?",
-                (target.value, now, job_id, current.status.value),
-            )
-            self.conn.commit()
-            return self.get_job(job_id)
-        except Exception:
-            self.conn.rollback()
-            raise
-
-    def save_checkpoint(self, checkpoint: JobCheckpoint) -> None:
         with self._lock:
-            self.conn.execute(
-                """
-                INSERT INTO job_checkpoints (
-                    checkpoint_id, job_id, stage, step, total_steps,
-                    progress_percent, state_data, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    checkpoint.checkpoint_id,
-                    checkpoint.job_id,
-                    checkpoint.stage,
-                    checkpoint.step,
-                    checkpoint.total_steps,
-                    checkpoint.progress_percent,
-                    json.dumps(checkpoint.state_data),
-                    checkpoint.created_at,
-                ),
-            )
-            if self.conn.in_transaction:
+            try:
+                self.conn.execute("BEGIN IMMEDIATE")
+                row = self.conn.execute(
+                    "SELECT * FROM jobs WHERE job_id = ?" + self._transition_selection_suffix,
+                    (job_id,),
+                ).fetchone()
+                if row is None:
+                    raise DomainError("JOB_NOT_FOUND", f"Job '{job_id}' was not found")
+                current = self._row_to_record(row)
+                if current.status is JobStatus.QUEUED:
+                    target = JobStatus.CANCELLED
+                elif current.status is JobStatus.RUNNING:
+                    target = JobStatus.CANCELLING
+                else:
+                    self.conn.commit()
+                    return current
+                now = datetime.now(UTC).isoformat()
+                self.conn.execute(
+                    "UPDATE jobs SET status = ?, updated_at = ? WHERE job_id = ? AND status = ?",
+                    (target.value, now, job_id, current.status.value),
+                )
                 self.conn.commit()
+                return self.get_job(job_id)
+            except Exception:
+                self.conn.rollback()
+                raise
+
+    def save_checkpoint(
+        self,
+        checkpoint: JobCheckpoint,
+        *,
+        worker_id: str | None = None,
+        fence_token: int | None = None,
+    ) -> None:
+        with self._lock:
+            fenced = worker_id is not None or fence_token is not None
+            try:
+                if fenced:
+                    self.conn.execute("BEGIN IMMEDIATE")
+                    row = self.conn.execute(
+                        "SELECT status, lease_owner, fence_token FROM jobs WHERE job_id = ?"
+                        + self._transition_selection_suffix,
+                        (checkpoint.job_id,),
+                    ).fetchone()
+                    if row is None:
+                        raise DomainError("JOB_NOT_FOUND", f"Job '{checkpoint.job_id}' was not found")
+                    if (
+                        row["lease_owner"] != worker_id
+                        or row["fence_token"] != fence_token
+                        or row["status"] not in {JobStatus.RUNNING.value, JobStatus.CANCELLING.value}
+                    ):
+                        raise DomainError("STALE_JOB_CLAIM", "stale job claim cannot publish a checkpoint")
+                self.conn.execute(
+                    """
+                    INSERT INTO job_checkpoints (
+                        checkpoint_id, job_id, stage, step, total_steps,
+                        progress_percent, state_data, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        checkpoint.checkpoint_id,
+                        checkpoint.job_id,
+                        checkpoint.stage,
+                        checkpoint.step,
+                        checkpoint.total_steps,
+                        checkpoint.progress_percent,
+                        json.dumps(checkpoint.state_data),
+                        checkpoint.created_at,
+                    ),
+                )
+                if fenced or self.conn.in_transaction:
+                    self.conn.commit()
+            except Exception:
+                if fenced:
+                    self.conn.rollback()
+                raise
 
     def get_checkpoints(self, job_id: str) -> list[JobCheckpoint]:
         with self._lock:
@@ -430,127 +488,128 @@ class SQLiteJobRepository:
             {"code": "WORKER_ATTEMPTS_EXHAUSTED", "message": "Worker retries were exhausted."}
         )
         recovered = 0
-        try:
-            self.conn.execute("BEGIN IMMEDIATE")
+        with self._lock:
+            try:
+                self.conn.execute("BEGIN IMMEDIATE")
 
-            # Reconcile unleased in-process running jobs interrupted by container/server restart
-            unleased_running = self.conn.execute(
-                "SELECT * FROM jobs WHERE status = 'running' AND lease_expires_at IS NULL"
-            ).fetchall()
-            for row in unleased_running:
-                job_id = row["job_id"]
-                latest_cp = self.get_latest_checkpoint(job_id)
-                if latest_cp and latest_cp.stage in (
-                    "posterior_saved",
-                    "fit_completed",
-                    "diagnostics_completed",
-                    "optimization_completed",
-                    "cv_completed",
-                    "sensitivity_completed",
+                # Reconcile unleased in-process running jobs interrupted by container/server restart
+                unleased_running = self.conn.execute(
+                    "SELECT * FROM jobs WHERE status = 'running' AND lease_expires_at IS NULL" + self._recovery_selection_suffix
+                ).fetchall()
+                for row in unleased_running:
+                    job_id = row["job_id"]
+                    latest_cp = self.get_latest_checkpoint(job_id)
+                    if latest_cp and latest_cp.stage in (
+                        "posterior_saved",
+                        "fit_completed",
+                        "diagnostics_completed",
+                        "optimization_completed",
+                        "cv_completed",
+                        "sensitivity_completed",
+                        "transformation_completed",
+                    ):
+                        # Checkpoint shows model was already fitted and saved before restart!
+                        rec_result = latest_cp.state_data.get("result") or {"recovered": True, "stage": latest_cp.stage}
+                        self.conn.execute(
+                            "UPDATE jobs SET status = 'succeeded', result = ?, updated_at = ? WHERE job_id = ?",
+                            (json.dumps(rec_result), now, job_id),
+                        )
+                        recovered += 1
+                    else:
+                        interrupted_err = json.dumps(
+                            {
+                                "code": "PROCESS_INTERRUPTED",
+                                "message": "Process interrupted due to server restart. State cached for resumption.",
+                                "last_checkpoint": latest_cp.to_dict() if latest_cp else None,
+                            }
+                        )
+                        self.conn.execute(
+                            "UPDATE jobs SET status = 'failed', error = ?, updated_at = ? WHERE job_id = ?",
+                            (interrupted_err, now, job_id),
+                        )
+                        recovered += 1
+
+                # For expired-leased running jobs: inspect checkpoint first.
+                # A worker may have written a completed checkpoint then died before finish_claim().
+                # Those jobs must become SUCCEEDED, not requeued, to avoid repeating completed work.
+                terminal_stages = {
+                    "posterior_saved", "fit_completed", "diagnostics_completed",
+                    "optimization_completed", "cv_completed", "sensitivity_completed",
                     "transformation_completed",
-                ):
-                    # Checkpoint shows model was already fitted and saved before restart!
-                    rec_result = latest_cp.state_data.get("result") or {"recovered": True, "stage": latest_cp.stage}
-                    self.conn.execute(
-                        "UPDATE jobs SET status = 'succeeded', result = ?, updated_at = ? WHERE job_id = ?",
-                        (json.dumps(rec_result), now, job_id),
-                    )
-                    recovered += 1
-                else:
-                    interrupted_err = json.dumps(
-                        {
-                            "code": "PROCESS_INTERRUPTED",
-                            "message": "Process interrupted due to server restart. State cached for resumption.",
-                            "last_checkpoint": latest_cp.to_dict() if latest_cp else None,
+                }
+                expired_leased_running = self.conn.execute(
+                    """
+                    SELECT * FROM jobs
+                    WHERE status = 'running' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?
+                    """ + self._recovery_selection_suffix,
+                    (now,),
+                ).fetchall()
+
+                for row in expired_leased_running:
+                    job_id = row["job_id"]
+                    latest_cp = self.get_latest_checkpoint(job_id)
+                    if latest_cp and latest_cp.stage in terminal_stages:
+                        # Worker completed the work but crashed before finish_claim — recover as SUCCEEDED
+                        rec_result = latest_cp.state_data.get("result") or {
+                            "recovered": True, "stage": latest_cp.stage
                         }
-                    )
-                    self.conn.execute(
-                        "UPDATE jobs SET status = 'failed', error = ?, updated_at = ? WHERE job_id = ?",
-                        (interrupted_err, now, job_id),
-                    )
-                    recovered += 1
+                        self.conn.execute(
+                            """
+                            UPDATE jobs
+                            SET status = 'succeeded', result = ?, error = NULL,
+                                lease_owner = NULL, lease_expires_at = NULL, updated_at = ?
+                            WHERE job_id = ?
+                            """,
+                            (json.dumps(rec_result), now, job_id),
+                        )
+                        recovered += 1
+                    elif row["attempts"] < row["max_attempts"]:
+                        self.conn.execute(
+                            """
+                            UPDATE jobs
+                            SET status = 'queued', error = ?, updated_at = ?,
+                                lease_owner = NULL, lease_expires_at = NULL
+                            WHERE job_id = ?
+                            """,
+                            (retry_error, now, job_id),
+                        )
+                        recovered += 1
+                    else:
+                        self.conn.execute(
+                            """
+                            UPDATE jobs
+                            SET status = 'failed', error = ?, updated_at = ?,
+                                lease_owner = NULL, lease_expires_at = NULL
+                            WHERE job_id = ?
+                            """,
+                            (failed_error, now, job_id),
+                        )
+                        recovered += 1
 
-            # For expired-leased running jobs: inspect checkpoint first.
-            # A worker may have written a completed checkpoint then died before finish_claim().
-            # Those jobs must become SUCCEEDED, not requeued, to avoid repeating completed work.
-            terminal_stages = {
-                "posterior_saved", "fit_completed", "diagnostics_completed",
-                "optimization_completed", "cv_completed", "sensitivity_completed",
-                "transformation_completed",
-            }
-            expired_leased_running = self.conn.execute(
-                """
-                SELECT * FROM jobs
-                WHERE status = 'running' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?
-                """,
-                (now,),
-            ).fetchall()
-
-            for row in expired_leased_running:
-                job_id = row["job_id"]
-                latest_cp = self.get_latest_checkpoint(job_id)
-                if latest_cp and latest_cp.stage in terminal_stages:
-                    # Worker completed the work but crashed before finish_claim — recover as SUCCEEDED
-                    rec_result = latest_cp.state_data.get("result") or {
-                        "recovered": True, "stage": latest_cp.stage
-                    }
-                    self.conn.execute(
-                        """
-                        UPDATE jobs
-                        SET status = 'succeeded', result = ?, error = NULL,
-                            lease_owner = NULL, lease_expires_at = NULL, updated_at = ?
-                        WHERE job_id = ?
-                        """,
-                        (json.dumps(rec_result), now, job_id),
-                    )
-                    recovered += 1
-                elif row["attempts"] < row["max_attempts"]:
-                    self.conn.execute(
-                        """
-                        UPDATE jobs
-                        SET status = 'queued', error = ?, updated_at = ?,
-                            lease_owner = NULL, lease_expires_at = NULL
-                        WHERE job_id = ?
-                        """,
-                        (retry_error, now, job_id),
-                    )
-                    recovered += 1
-                else:
-                    self.conn.execute(
-                        """
-                        UPDATE jobs
-                        SET status = 'failed', error = ?, updated_at = ?,
-                            lease_owner = NULL, lease_expires_at = NULL
-                        WHERE job_id = ?
-                        """,
-                        (failed_error, now, job_id),
-                    )
-                    recovered += 1
-
-            cancelled = self.conn.execute(
-                """
-                UPDATE jobs
-                SET status = 'cancelled', updated_at = ?,
-                    lease_owner = NULL, lease_expires_at = NULL
-                WHERE status = 'cancelling' AND lease_expires_at IS NOT NULL
-                  AND lease_expires_at <= ?
-                """,
-                (now, now),
-            ).rowcount
-            unleased_cancelling = self.conn.execute(
-                """
-                UPDATE jobs
-                SET status = 'cancelled', updated_at = ?
-                WHERE status = 'cancelling' AND lease_expires_at IS NULL
-                """,
-                (now,),
-            ).rowcount
-            cancelled += unleased_cancelling
-            self.conn.commit()
-            return recovered + cancelled
-        except Exception:
-            self.conn.rollback()
-            raise
+                cancelled = self.conn.execute(
+                    """
+                    UPDATE jobs
+                    SET status = 'cancelled', updated_at = ?,
+                        lease_owner = NULL, lease_expires_at = NULL
+                    WHERE status = 'cancelling' AND lease_expires_at IS NOT NULL
+                      AND lease_expires_at <= ?
+                    """,
+                    (now, now),
+                ).rowcount
+                unleased_cancelling = self.conn.execute(
+                    """
+                    UPDATE jobs
+                    SET status = 'cancelled', updated_at = ?
+                    WHERE status = 'cancelling' AND lease_expires_at IS NULL
+                    """,
+                    (now,),
+                ).rowcount
+                cancelled += unleased_cancelling
+                self.conn.commit()
+                return recovered + cancelled
+            except Exception:
+                self.conn.rollback()
+                raise
 
     def _row_to_record(self, row) -> JobRecord:
         cps = self.get_checkpoints(row["job_id"])

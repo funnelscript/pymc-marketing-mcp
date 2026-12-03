@@ -5,12 +5,13 @@ from __future__ import annotations
 import argparse
 import time
 from collections.abc import Callable
+from contextlib import ExitStack
 from typing import Any
 
 from marketing_mcp.app import Application
 from marketing_mcp.jobs.models import JobRecord
 from marketing_mcp.jobs.process_worker import ProcessJobWorker
-from marketing_mcp.jobs.repository import SQLiteJobRepository
+from marketing_mcp.persistence import build_persistence
 from marketing_mcp.schemas.models import (
     BudgetOptimizationInput,
     CrossValidateMMMInput,
@@ -19,7 +20,6 @@ from marketing_mcp.schemas.models import (
     PriorSensitivityInput,
 )
 from marketing_mcp.security.principal import Principal
-from marketing_mcp.storage.metadata import SQLiteMetadataStore
 
 
 def build_fit_mmm_handler(app: Application) -> Callable[..., dict[str, Any]]:
@@ -154,28 +154,27 @@ def main(argv: list[str] | None = None) -> int:
         settings = base_settings.model_copy(update=settings_kwargs)
     else:
         settings = base_settings
-    app = Application(settings)
-    heartbeat_store = SQLiteMetadataStore(app.settings.metadata_db)
-    heartbeat_repo = SQLiteJobRepository(heartbeat_store.conn)
-    worker = ProcessJobWorker(
-        app.job_repo,
-        handlers=build_default_handlers(app),
-        heartbeat_repository=heartbeat_repo,
-    )
+    with ExitStack() as resources:
+        app = Application(settings)
+        resources.callback(app.persistence.close)
+        heartbeat = build_persistence(app.settings)
+        resources.callback(heartbeat.close)
+        worker = ProcessJobWorker(
+            app.job_repo,
+            handlers=build_default_handlers(app),
+            heartbeat_repository=heartbeat.jobs,
+        )
 
-    print("Background worker started. Listening for queued statistical compute jobs...")
-    try:
-        while True:
-            did_work = worker.execute_next_job()
-            if args.once:
-                break
-            if not did_work:
-                time.sleep(args.poll_interval)
-    except KeyboardInterrupt:
-        print("\nWorker shutting down cleanly.")
-    finally:
-        heartbeat_store.close()
-        app.metadata.close()
+        print("Background worker started. Listening for queued statistical compute jobs...")
+        try:
+            while True:
+                did_work = worker.execute_next_job()
+                if args.once:
+                    break
+                if not did_work:
+                    time.sleep(args.poll_interval)
+        except KeyboardInterrupt:
+            print("\nWorker shutting down cleanly.")
 
     return 0
 

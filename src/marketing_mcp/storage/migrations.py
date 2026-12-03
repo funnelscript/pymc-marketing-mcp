@@ -184,6 +184,62 @@ def migrate_008_experiments(conn: sqlite3.Connection):
     )
 
 
+@migration(9, "add_members_activation_codes_and_analytics")
+def migrate_009_members_and_analytics(conn: sqlite3.Connection):
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS members (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            display_name TEXT NOT NULL DEFAULT '',
+            role TEXT NOT NULL DEFAULT 'member',
+            tenant_id TEXT NOT NULL,
+            suspended INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            last_login_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_members_email ON members(email);
+        CREATE INDEX IF NOT EXISTS idx_members_tenant ON members(tenant_id);
+
+        CREATE TABLE IF NOT EXISTS activation_codes (
+            id TEXT PRIMARY KEY,
+            code TEXT NOT NULL UNIQUE,
+            label TEXT,
+            max_calls INTEGER NOT NULL DEFAULT 50,
+            used_calls INTEGER NOT NULL DEFAULT 0,
+            call_cost INTEGER NOT NULL DEFAULT 1,
+            suspended INTEGER NOT NULL DEFAULT 0,
+            is_used INTEGER NOT NULL DEFAULT 0,
+            account_id TEXT,
+            created_at TEXT NOT NULL,
+            activated_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_activation_codes_code ON activation_codes(code);
+        CREATE INDEX IF NOT EXISTS idx_activation_codes_account ON activation_codes(account_id);
+
+        CREATE TABLE IF NOT EXISTS admin_settings (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            global_call_cost INTEGER NOT NULL DEFAULT 1,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS tool_usage_logs (
+            id TEXT PRIMARY KEY,
+            member_id TEXT,
+            tenant_id TEXT NOT NULL DEFAULT 'default',
+            tool_name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'success',
+            duration_ms REAL NOT NULL DEFAULT 0.0,
+            credits_charged INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_tool_usage_member ON tool_usage_logs(member_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_tool_usage_tool ON tool_usage_logs(tool_name);
+        """
+    )
+
+
 class MigrationRunner:
     """Applies ordered migrations and tracks schema version."""
 

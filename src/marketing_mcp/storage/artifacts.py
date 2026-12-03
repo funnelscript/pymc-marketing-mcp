@@ -3,8 +3,10 @@ from __future__ import annotations
 import hashlib
 import os
 import tempfile
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,11 +19,54 @@ from marketing_mcp.security.artifact_token import generate_artifact_download_tok
 class LocalArtifactStore:
     """Filesystem implementation of the provider-neutral immutable blob contract."""
 
-    def __init__(self, root: Path):
+    def __init__(
+        self,
+        root: Path,
+        *,
+        lease_conn: Any = None,
+        lease_lock: Any = None,
+        publication_lease_seconds: int = 300,
+    ):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self._blob_root = self.root / "blobs"
         self._blob_root.mkdir(parents=True, exist_ok=True)
+        self._lease_conn = lease_conn
+        self._lease_lock = lease_lock or threading.RLock()
+        self._publication_lease_seconds = publication_lease_seconds
+
+    def _acquire_publication_lease(self, ref: ArtifactRef, ttl_seconds: int | None = None) -> None:
+        """Record a short-lived pending-publication lease before exposing a blob on disk."""
+        if self._lease_conn is None:
+            return
+        ttl = self._publication_lease_seconds if ttl_seconds is None else ttl_seconds
+        now = datetime.now(UTC)
+        expires = now + timedelta(seconds=max(1, ttl))
+        with self._lease_lock:
+            self._lease_conn.execute(
+                """
+                INSERT INTO artifact_lifecycle (
+                    artifact_uri, status, size_bytes, sha256, exported_at, created_at, expires_at
+                ) VALUES (?, 'publishing', ?, ?, NULL, ?, ?)
+                ON CONFLICT(artifact_uri) DO UPDATE SET
+                    status = CASE
+                        WHEN artifact_lifecycle.status = 'exported'
+                             AND artifact_lifecycle.expires_at IS NOT NULL
+                             AND artifact_lifecycle.expires_at > excluded.created_at
+                        THEN artifact_lifecycle.status
+                        ELSE 'publishing'
+                    END,
+                    expires_at = CASE
+                        WHEN artifact_lifecycle.status = 'exported'
+                             AND artifact_lifecycle.expires_at IS NOT NULL
+                             AND artifact_lifecycle.expires_at > excluded.created_at
+                        THEN artifact_lifecycle.expires_at
+                        ELSE excluded.expires_at
+                    END
+                """,
+                (ref.uri, ref.size_bytes, ref.sha256, now.isoformat(), expires.isoformat()),
+            )
+            self._lease_conn.commit()
 
     @staticmethod
     def _namespace(owner: str, tenant_id: str | None) -> str:
@@ -35,6 +80,7 @@ class LocalArtifactStore:
         content_type: str,
         owner: str,
         tenant_id: str | None,
+        acquire_lease: bool = False,
     ) -> ArtifactRef:
         digest = hashlib.sha256(data).hexdigest()
         namespace = self._namespace(owner, tenant_id)
@@ -50,8 +96,13 @@ class LocalArtifactStore:
             tenant_id=tenant_id,
         )
         if destination.exists():
+            if acquire_lease:
+                self._acquire_publication_lease(ref)
             self._verify_path(destination, ref)
             return ref
+
+        if acquire_lease:
+            self._acquire_publication_lease(ref)
 
         with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as handle:
             temporary = Path(handle.name)
@@ -86,6 +137,7 @@ class LocalArtifactStore:
         content_type: str,
         owner: str,
         tenant_id: str | None,
+        acquire_lease: bool = False,
     ) -> ArtifactRef:
         src = Path(source)
         if not src.is_file():
@@ -112,8 +164,13 @@ class LocalArtifactStore:
             tenant_id=tenant_id,
         )
         if destination.exists():
+            if acquire_lease:
+                self._acquire_publication_lease(ref)
             self._verify_file_integrity(destination, ref)
             return ref
+
+        if acquire_lease:
+            self._acquire_publication_lease(ref)
 
         import shutil
 
@@ -332,12 +389,13 @@ class LocalArtifactStore:
         older_than_hours: int = 24,
         dry_run: bool = False,
         metadata_conn=None,
+        namespace: str | None = None,
     ) -> dict[str, Any]:
-        """Run garbage collection across temporary files and unreferenced/delivered blobs."""
+        """Collect unreferenced blobs within the authorized namespace."""
         from marketing_mcp.storage.gc import StorageGarbageCollector
 
         gc = StorageGarbageCollector(self, metadata_conn=metadata_conn)
-        return gc.cleanup(older_than_hours=older_than_hours, dry_run=dry_run)
+        return gc.cleanup(older_than_hours=older_than_hours, dry_run=dry_run, namespace=namespace)
 
     def probe(self) -> None:
         if not self.root.is_dir() or not os.access(self.root, os.R_OK | os.W_OK):
