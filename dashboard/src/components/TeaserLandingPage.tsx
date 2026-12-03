@@ -12,7 +12,7 @@ import { Button } from "react-aria-components/Button";
 import { Disclosure, DisclosurePanel } from "react-aria-components/Disclosure";
 import { Heading } from "react-aria-components/Heading";
 
-const REPO = "https://github.com/imMamdouhaboammar/pymc-marketing-mcp";
+const REPO = "https://github.com/funnelscript/pymc-marketing-mcp";
 const DOCS = `${REPO}/blob/main/docs`;
 
 const ROLES = [
@@ -72,7 +72,7 @@ const ROLES = [
   },
 ];
 
-const COMMANDS = `git clone https://github.com/imMamdouhaboammar/pymc-marketing-mcp.git
+const COMMANDS = `git clone https://github.com/funnelscript/pymc-marketing-mcp.git
 cd pymc-marketing-mcp
 uv sync --frozen --extra dev
 uv run marketing-mcp-demo --fast`;
@@ -150,7 +150,7 @@ function CopyBlock({
   return (
     <div className="copy-block" id={id}>
       <div className="copy-toolbar">
-        <span className="copy-status" role="status">
+        <span className="copy-status" role="status" aria-live="polite">
           {state === "copied" && "Copied"}
           {state === "busy" && "Copying…"}
           {state === "failed" && "Select the text below and copy it manually."}
@@ -302,7 +302,8 @@ export function TeaserLandingPage() {
                 className="teaser-text-link"
                 href="https://www.pymc-marketing.io/en/stable/"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
+                aria-label="Explore the library (opens in a new tab)"
               >
                 Explore the library{" "}
                 <ArrowUpRight size={16} aria-hidden="true" />
@@ -319,7 +320,8 @@ export function TeaserLandingPage() {
                 className="teaser-text-link"
                 href={`${DOCS}/CAPABILITIES.md`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
+                aria-label="See supported workflows (opens in a new tab)"
               >
                 See supported workflows{" "}
                 <ArrowUpRight size={16} aria-hidden="true" />
@@ -428,7 +430,8 @@ export function TeaserLandingPage() {
               className="teaser-text-link"
               href={`${DOCS}/DECISION-INTEGRITY.md`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
+              aria-label="Read the decision policy (opens in a new tab)"
             >
               Read the decision policy{" "}
               <ArrowUpRight size={16} aria-hidden="true" />
@@ -441,7 +444,8 @@ export function TeaserLandingPage() {
               <a
                 href={`${DOCS}/PRODUCTION-READINESS.md`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
+                aria-label="current limitations (opens in a new tab)"
               >
                 current limitations
               </a>{" "}
@@ -468,7 +472,8 @@ export function TeaserLandingPage() {
               <a
                 href="https://docs.astral.sh/uv/getting-started/installation/"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
+                aria-label="uv installation guide (opens in a new tab)"
               >
                 uv
               </a>
@@ -497,7 +502,8 @@ export function TeaserLandingPage() {
                   <a
                     href={`${REPO}#quick-start`}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
+                    aria-label="Full setup guide (opens in a new tab)"
                   >
                     Full setup guide
                   </a>
@@ -530,7 +536,8 @@ export function TeaserLandingPage() {
                   className="teaser-text-link"
                   href="https://modelcontextprotocol.io/docs/develop/connect-local-servers"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
+                  aria-label="Official local connection guide (opens in a new tab)"
                 >
                   Official local connection guide{" "}
                   <ArrowUpRight size={16} aria-hidden="true" />
@@ -557,7 +564,12 @@ export function TeaserLandingPage() {
           <p className="setup-boundary">
             <strong>Advanced beta.</strong> Explore with synthetic data first.
             Review your AI client’s data handling and the{" "}
-            <a href={`${DOCS}/SECURITY.md`} target="_blank" rel="noreferrer">
+            <a
+              href={`${DOCS}/SECURITY.md`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="deployment security guidance (opens in a new tab)"
+            >
               deployment security guidance
             </a>{" "}
             before using business data.
