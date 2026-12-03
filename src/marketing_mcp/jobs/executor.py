@@ -82,7 +82,6 @@ class AsyncioJobExecutor:
             if current_job.status != JobStatus.CANCELLED:
                 self.repo.update_job(job.job_id, JobStatus.CANCELLED)
         except Exception as e:
-            logger.exception("Job %s failed", job.job_id)
             from marketing_mcp.error_classifier import classify_exception
 
             norm = classify_exception(
@@ -94,10 +93,11 @@ class AsyncioJobExecutor:
                 tenant_id=job.tenant_id,
                 job_id=job.job_id,
             )
+            logger.error("Job %s failed: %s", job.job_id, norm.to_diagnostic_dict())
             self.repo.update_job(
                 job.job_id,
                 JobStatus.FAILED,
-                error=norm.model_dump(),
+                error=norm.to_public_dict(),
             )
         finally:
             self._tasks.pop(job.job_id, None)

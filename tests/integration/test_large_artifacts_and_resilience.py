@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import tempfile
-import time
-from pathlib import Path
+import json
 
 import pytest
 from starlette.testclient import TestClient
@@ -186,15 +184,60 @@ def test_export_artifact_to_sandbox_and_garbage_collection(app_instance, tmp_pat
     assert export_res["sha256"] == ref.sha256
     assert "curl -fSL" in export_res["sandbox_curl_command"]
 
-    # 2. Test Garbage Collection
-    # Create fake /tmp leftover directory
-    fake_temp = Path(tempfile.gettempdir()) / f"marketing-mcp-fit-{int(time.time())}"
-    fake_temp.mkdir(parents=True, exist_ok=True)
-    (fake_temp / "scratch.nc").write_bytes(b"temp_scratch_data")
-
+    # Test collection against this test's disposable artifact store.
+    orphan = app_instance.artifacts.put_bytes(
+        b"temp_scratch_data", content_type="application/octet-stream",
+        owner="local", tenant_id=None,
+    )
     gc = StorageGarbageCollector(app_instance.artifacts, metadata_conn=app_instance.metadata.conn)
     report = gc.cleanup(older_than_hours=0, dry_run=False)
-
     assert report["deleted_files_count"] >= 1
     assert report["freed_bytes"] > 0
-    assert not fake_temp.exists()
+    assert not app_instance.artifacts.object_path(orphan).exists()
+
+
+def test_archive_model_and_cleanup_server_storage_via_mcp(app_instance, tmp_path):
+    """Verify archive_model and cleanup_server_storage MCP tools end-to-end."""
+    mcp = create_server(app_instance)
+
+    # Seed a completed model record
+    model_id = "mmm_archive_test_001"
+    app_instance.metadata.put_model(
+        {
+            "model_id": model_id,
+            "dataset_id": "ds_test_001",
+            "dataset_fingerprint": "fp_001",
+            "status": "completed",
+            "created_at": "2026-01-01T00:00:00+00:00",
+            "updated_at": "2026-01-01T00:00:00+00:00",
+            "config": {
+                "date_column": "date",
+                "target_column": "sales",
+                "channel_columns": ["tv"],
+            },
+            "owner": "local",
+        }
+    )
+
+    # Seed an unreferenced blob in the disposable application store.
+    orphan = app_instance.artifacts.put_bytes(
+        b"orphan_bytes", content_type="application/octet-stream",
+        owner="local", tenant_id=None,
+    )
+
+    async def _run():
+        archive_res = await mcp.call_tool("archive_model", {"input": {"model_id": model_id}})
+        archive_payload = json.loads(archive_res.content[0].text)
+        assert archive_payload["summary"]["status"] == "archived"
+        assert archive_payload["summary"]["model_id"] == model_id
+
+        cleanup_res = await mcp.call_tool(
+            "cleanup_server_storage", {"older_than_hours": 0, "dry_run": False}
+        )
+        cleanup_payload = json.loads(cleanup_res.content[0].text)
+        assert cleanup_payload["summary"]["deleted_files_count"] >= 1
+        assert cleanup_payload["summary"]["freed_bytes"] > 0
+
+    asyncio.run(_run())
+    assert app_instance.models.status(model_id).status == "cancelled"
+    assert not app_instance.artifacts.object_path(orphan).exists()

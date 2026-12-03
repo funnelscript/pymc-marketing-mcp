@@ -23,7 +23,7 @@ Every submit tool also takes `idempotency_key`. Budget and flighting jobs still 
 ## Submit
 
 - Build the key from the complete input: `"<dataset_id>:fit:<config hash>"`, `"<model_id>:cv:<config hash>"`, `"<model_id>:opt:<config hash>"`, where the hash is the first 12 hex characters of a SHA-256 of the canonical JSON payload.
-- The server matches on the key alone. Same key returns the existing job; change the key whenever the inputs change.
+- Local durable jobs match the key within the tenant and require the same job type and payload. Concurrent identical submissions return one job. Reusing a key for different work returns IDEMPOTENCY_CONFLICT; choose a new key.
 - Record `job_id` and the key in the ID ledger immediately, and tell the user both: they are how the work is found again after a disconnect.
 
 ## Watch

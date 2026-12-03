@@ -7,10 +7,12 @@ from marketing_mcp.mcp.tools.artifacts import register_artifacts_tools
 from marketing_mcp.mcp.tools.clv import register_clv_tools
 from marketing_mcp.mcp.tools.datasets import register_datasets_tools
 from marketing_mcp.mcp.tools.decisions import register_decisions_tools
+from marketing_mcp.mcp.tools.forecasting import register_forecasting_tools
 from marketing_mcp.mcp.tools.insights import register_insights_tools
 from marketing_mcp.mcp.tools.jobs import register_jobs_tools
 from marketing_mcp.mcp.tools.mmm import register_mmm_tools
 from marketing_mcp.mcp.tools.model_selection import register_model_selection_tools
+from marketing_mcp.mcp.tools.viz import register_viz_tools
 
 SERVER_INSTRUCTIONS = (
     "Bayesian marketing science server (media mix modeling, budget decisions, lift calibration, "
@@ -34,20 +36,29 @@ SERVER_INSTRUCTIONS = (
 )
 
 
-def create_server(app: Application | None = None, context_provider=None):
+def create_server(
+    app: Application | None = None,
+    context_provider=None,
+    tool_filter=None,
+):
     try:
-        from mcp.server.mcpserver import MCPServer
+        from marketing_mcp.mcp.inventory import ToolFilterConfig, ToolInventory
+        from marketing_mcp.mcp.protocol import PyMCMarketingMCPServer
     except ImportError as e:
         raise RuntimeError("Install project dependencies to run the MCP server") from e
 
     app = app or Application()
-    mcp = MCPServer(
+    resolved_filter = tool_filter or ToolFilterConfig.from_env()
+    inventory = ToolInventory(resolved_filter)
+    mcp = PyMCMarketingMCPServer(
         "PyMC Marketing MCP",
-        instructions=SERVER_INSTRUCTIONS,
+        instructions=inventory.build_instructions(SERVER_INSTRUCTIONS),
+        tool_inventory=inventory,
     )
 
     register_resources(mcp, app, context_provider=context_provider)
     register_clv_tools(mcp, app, context_provider=context_provider)
+    register_forecasting_tools(mcp, app, context_provider=context_provider)
     register_model_selection_tools(mcp, app, context_provider=context_provider)
     register_decisions_tools(mcp, app, context_provider=context_provider)
     register_mmm_tools(mcp, app, context_provider=context_provider)
@@ -55,6 +66,7 @@ def create_server(app: Application | None = None, context_provider=None):
     register_jobs_tools(mcp, app, context_provider=context_provider)
     register_artifacts_tools(mcp, app, context_provider=context_provider)
     register_insights_tools(mcp, app, context_provider=context_provider)
+    register_viz_tools(mcp, app, context_provider=context_provider)
     register_skill_delivery(mcp, app, context_provider=context_provider)
 
     return mcp

@@ -1,17 +1,15 @@
-import os
 import shutil
+
+# Add scripts directory to path
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-# Add scripts directory to path
-import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 from scaffold_lesson import (
-    get_next_lesson_number,
     format_lesson_number,
-    update_lessons_index,
-    update_state_toon_count,
+    get_next_lesson_number,
     scaffold_lesson,
 )
 

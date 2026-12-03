@@ -369,14 +369,28 @@ def build_budget_bounds(
 def _apply_bound(bounds: xr.DataArray, selector: dict[str, Any], constraint: Any) -> None:
     data = constraint if isinstance(constraint, dict) else constraint.model_dump(exclude_none=True)
     fixed = data.get("fixed")
+    min_val = data.get("min")
+    max_val = data.get("max")
     if fixed is not None:
+        if float(fixed) < 0:
+            raise DomainError("INVALID_CONSTRAINT", "Fixed budget constraint must be >= 0")
+        if (min_val is not None and float(fixed) < float(min_val)) or (
+            max_val is not None and float(fixed) > float(max_val)
+        ):
+            raise DomainError("INVALID_CONSTRAINT", "Fixed constraint is inconsistent with min/max bounds")
         bounds.loc[{**selector, "bound": "lower"}] = float(fixed)
         bounds.loc[{**selector, "bound": "upper"}] = float(fixed)
         return
-    if data.get("min") is not None:
-        bounds.loc[{**selector, "bound": "lower"}] = float(data["min"])
-    if data.get("max") is not None:
-        bounds.loc[{**selector, "bound": "upper"}] = float(data["max"])
+    if min_val is not None and float(min_val) < 0:
+        raise DomainError("INVALID_CONSTRAINT", "Minimum budget constraint must be >= 0")
+    if max_val is not None and float(max_val) < 0:
+        raise DomainError("INVALID_CONSTRAINT", "Maximum budget constraint must be >= 0")
+    if min_val is not None and max_val is not None and float(min_val) > float(max_val):
+        raise DomainError("INVALID_CONSTRAINT", "Minimum budget constraint cannot exceed maximum")
+    if min_val is not None:
+        bounds.loc[{**selector, "bound": "lower"}] = float(min_val)
+    if max_val is not None:
+        bounds.loc[{**selector, "bound": "upper"}] = float(max_val)
 
 
 def _validate_selector(model, channel: str, dimensions: dict[str, Any]) -> None:

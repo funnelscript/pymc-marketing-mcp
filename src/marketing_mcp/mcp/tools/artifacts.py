@@ -138,19 +138,32 @@ def register_artifacts_tools(mcp, app: Application, context_provider=None) -> No
 
     @mcp.tool(
         name="cleanup_server_storage",
-        description="Run server garbage collection to purge expired, delivered, or orphaned artifacts and temp files.",
+        description="Collect aged, unreferenced artifacts within the authorized namespace; expire download leases without deleting live references.",
     )
     @mcp_error_boundary("cleanup_server_storage", "artifacts", "gc")
     async def cleanup_server_storage(older_than_hours: int = 24, dry_run: bool = False):
         principal = resolve_context().principal
         require_scope(principal, scopes_for_tool("cleanup_server_storage")[0])
 
+        if app.settings.persistence_backend == "shared-sql" and not dry_run:
+            raise DomainError(
+                "DEPENDENCY_UNAVAILABLE",
+                "Destructive artifact cleanup is disabled on shared SQL until publication and cleanup are coordinated.",
+                next_action="Use dry_run=true to review candidates without deleting artifacts.",
+                retryable=False,
+            )
+
         conn = getattr(getattr(app.persistence, "metadata", None), "conn", None)
+        # Remote tenant admins may collect only their own artifact namespace.
+        namespace = None
+        if principal is not None and principal.auth_type != "stdio":
+            namespace = app.artifacts._namespace(principal.subject, principal.tenant_id)
         # Delegate to app.artifacts.cleanup_storage
         report = app.artifacts.cleanup_storage(
             older_than_hours=older_than_hours,
             dry_run=dry_run,
             metadata_conn=conn,
+            namespace=namespace,
         )
 
         return env(

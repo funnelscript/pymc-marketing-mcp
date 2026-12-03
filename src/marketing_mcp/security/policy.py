@@ -29,6 +29,9 @@ TOOL_SCOPES: dict[str, str] = {
     "get_model_status": "marketing:read",
     "get_channel_contributions": "marketing:read",
     "get_posterior_plots": "marketing:read",
+    "create_viz_spec": "marketing:read",
+    "query_viz_spec": "marketing:read",
+    "read_viz_state": "marketing:read",
     "inspect_dataset": "marketing:read",
     "list_datasets": "marketing:read",
     "validate_dataset": "marketing:read",
@@ -47,6 +50,7 @@ TOOL_SCOPES: dict[str, str] = {
     "simulate_budget": "marketing:decide",
     "optimize_budget": "marketing:decide",
     "optimize_flighting": "marketing:decide",
+    "predict_mmm": "marketing:decide",
     "get_incremental_roas": "marketing:decide",
     "get_response_curves": "marketing:decide",
     # CLV
@@ -60,6 +64,10 @@ TOOL_SCOPES: dict[str, str] = {
     # legacy wrappers follow their domain
     "fit_clv_model": "marketing:clv",
     "predict_customer_clv": "marketing:clv",
+    # forecasting & causal impact
+    "fit_bass_model": "marketing:model",
+    "predict_bass_adoption": "marketing:read",
+    "analyze_interrupted_time_series": "marketing:model",
     # asynchronous jobs
     "submit_fit_mmm_job": "marketing:model",
     "submit_cross_validate_mmm_job": "marketing:model",
@@ -83,6 +91,9 @@ TOOL_SCOPES: dict[str, str] = {
     "get_skill_guidance": "marketing:read",
     "list_agentic_skills": "marketing:read",
     "get_skill_workflow_map": "marketing:read",
+    "discover_tools": "marketing:read",
+    "get_server_instructions": "marketing:read",
+    "get_server_config": "marketing:read",
     # administration
     "archive_model": "marketing:admin",
 }

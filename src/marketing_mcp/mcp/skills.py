@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 from marketing_mcp.errors import DomainError
+from marketing_mcp.mcp import discovery
 from marketing_mcp.mcp.context import stdio_context_provider
 from marketing_mcp.mcp.envelope import env
 from marketing_mcp.security.policy import require_scope
@@ -283,6 +284,122 @@ def register_skill_delivery(mcp, app, context_provider: Any = None) -> None:
                 evidence=app.skillpack.workflow_map(),
                 next_actions=[
                     "Ensure diagnostic gate passes before calling gated tools",
+                ],
+            )
+        except DomainError as exc:
+            return exc.to_dict()
+
+    @mcp.tool(
+        name="discover_tools",
+        description=(
+            "Search active MCP tools by intent, domain, or parameter name. "
+            "Respects active read-only and toolset filters."
+        ),
+    )
+    async def discover_tools(
+        query: str,
+        domain: str | None = None,
+        read_only_only: bool = False,
+        max_results: int = 5,
+    ):
+        try:
+            _authorize()
+            bounded_max = max(1, min(max_results, 20))
+            active_tools = await mcp.list_tools()
+            matches = discovery.search_tools(
+                active_tools,
+                query,
+                domain=domain,
+                read_only_only=read_only_only,
+                max_results=bounded_max,
+            )
+            return env(
+                summary={
+                    "query": query,
+                    "returned": len(matches),
+                    "active_tool_count": len(active_tools),
+                },
+                evidence={"matches": matches},
+                next_actions=[
+                    "Call get_skill_guidance(task=...) for end-to-end workflow sequencing",
+                ],
+            )
+        except DomainError as exc:
+            return exc.to_dict()
+
+    @mcp.tool(
+        name="get_server_instructions",
+        description=(
+            "Return the active MCP server operating manual, including mode, toolset, and read-only policies."
+        ),
+    )
+    async def get_server_instructions():
+        try:
+            _authorize()
+            inventory = getattr(mcp, "tool_inventory", None)
+            return env(
+                summary={
+                    "server": getattr(mcp, "name", "PyMC Marketing MCP"),
+                    "version": getattr(mcp, "version", None),
+                    "read_only": bool(inventory.effective_read_only) if inventory else False,
+                    "active_modes": [m.name for m in inventory.active_modes()] if inventory else [],
+                    "registered_skills": len(app.skillpack.names()),
+                },
+                evidence={
+                    "instructions": mcp.instructions or "",
+                },
+                next_actions=[
+                    "Follow get_skill_guidance(task=...) to route analytical tasks",
+                ],
+            )
+        except DomainError as exc:
+            return exc.to_dict()
+
+    @mcp.tool(
+        name="get_server_config",
+        description=(
+            "Inspect active server configuration, enabled domains, operating modes, response limits, "
+            "and per-tool token usage telemetry."
+        ),
+    )
+    async def get_server_config():
+        try:
+            _authorize()
+            inventory = getattr(mcp, "tool_inventory", None)
+            tracker = getattr(mcp, "usage_tracker", None)
+            active_tools = await mcp.list_tools()
+            config_payload: dict[str, Any] = {
+                "server": getattr(mcp, "name", "PyMC Marketing MCP"),
+                "version": getattr(mcp, "version", None),
+                "active_tool_count": len(active_tools),
+                "enabled_domains": list(inventory.enabled_domains()) if inventory else [],
+                "active_modes": [m.name for m in inventory.active_modes()] if inventory else [],
+                "unrecognized_modes": list(inventory.unrecognized_modes()) if inventory else [],
+                "unrecognized_toolsets": list(inventory.unrecognized_toolsets()) if inventory else [],
+                "excluded_toolsets": list(inventory.config.exclude_toolsets) if inventory else [],
+                "excluded_tools": list(inventory.config.exclude_tools) if inventory else [],
+                "unrecognized_exclude_toolsets": (
+                    list(inventory.unrecognized_exclude_toolsets()) if inventory else []
+                ),
+                "read_only": bool(inventory.effective_read_only) if inventory else False,
+                "openai_tool_compatible": (
+                    bool(inventory.config.openai_tool_compatible) if inventory else False
+                ),
+                "max_answer_chars": inventory.config.max_answer_chars if inventory else None,
+                "registered_skills": len(app.skillpack.names()),
+            }
+            return env(
+                summary={
+                    "active_tool_count": len(active_tools),
+                    "read_only": config_payload["read_only"],
+                    "active_modes": config_payload["active_modes"],
+                },
+                evidence={
+                    "config": config_payload,
+                    "tool_usage": tracker.snapshot() if tracker else {"totals": {}, "by_tool": {}},
+                },
+                next_actions=[
+                    "Use discover_tools(query=...) to find tools in enabled domains",
                 ],
             )
         except DomainError as exc:

@@ -10,9 +10,10 @@ from marketing_mcp.storage.migrations import MigrationRunner
 
 
 class SQLiteMetadataStore:
-    def __init__(self, path: Path | str | sqlite3.Connection):
+    def __init__(self, path: Path | str | sqlite3.Connection | Any):
         self._lock = threading.RLock()
-        if isinstance(path, sqlite3.Connection):
+        self.conn: Any
+        if isinstance(path, sqlite3.Connection) or hasattr(path, "execute"):
             self.conn = path
             self.path = None
         else:

@@ -415,6 +415,57 @@ class BudgetCellConstraint(ChannelConstraint):
     dimensions: dict[str, str | int | float | bool] = Field(default_factory=dict)
 
 
+class MMMPredictionInput(BaseModel):
+    model_id: str
+    future_periods: list[dict[str, Any]] = Field(
+        min_length=1,
+        max_length=520,
+        description="Future period rows containing date, channel spend columns, and any model control columns.",
+    )
+    hdi_prob: float = Field(default=0.90, gt=0.0, lt=1.0)
+    include_last_observations: bool = True
+    random_seed: int = 42
+
+
+class FitBassModelInput(BaseModel):
+    dataset_id: str
+    value_col: str = Field(description="Column containing per-period adoption or sales counts.")
+    time_col: str | None = Field(
+        default=None,
+        description="Optional date or integer time-index column used to sort observations.",
+    )
+    method: Literal["mcmc", "advi", "map"] = "mcmc"
+    draws: int = Field(default=200, ge=10, le=5000)
+    tune: int = Field(default=200, ge=10, le=5000)
+    chains: int = Field(default=2, ge=1, le=8)
+    random_seed: int = 42
+
+
+class PredictBassAdoptionInput(BaseModel):
+    model_id: str
+    horizon_periods: int = Field(default=12, ge=1, le=260)
+    hdi_prob: float = Field(default=0.90, gt=0.0, lt=1.0)
+    random_seed: int = 42
+
+
+class AnalyzeITSInput(BaseModel):
+    dataset_id: str
+    date_col: str
+    treated_col: str = Field(description="Outcome column for the launched/treated product or market.")
+    control_cols: list[str] = Field(
+        min_length=1,
+        description="Baseline control product or market columns unaffected by the intervention.",
+    )
+    intervention_date: str = Field(description="ISO date (YYYY-MM-DD) when the intervention began.")
+    saturated_market: bool = True
+    method: Literal["mcmc", "advi", "map"] = "mcmc"
+    draws: int = Field(default=200, ge=10, le=5000)
+    tune: int = Field(default=200, ge=10, le=5000)
+    chains: int = Field(default=2, ge=1, le=8)
+    hdi_prob: float = Field(default=0.90, gt=0.0, lt=1.0)
+    random_seed: int = 42
+
+
 class BudgetOptimizationInput(BaseModel):
     model_id: str
     budget: float = Field(gt=0, description="Total budget amount to allocate")
@@ -507,6 +558,10 @@ class GetPosteriorPlotsInput(BaseModel):
         description="Which posterior plots to generate",
     )
     format: Literal["png", "svg"] = Field(default="png", description="Output image format")
+    include_inline: bool = Field(
+        default=False,
+        description="Include base64 image bytes only when they fit the response budget; resource URIs are always returned.",
+    )
 
 
 # ---------------------------------------------------------------------------

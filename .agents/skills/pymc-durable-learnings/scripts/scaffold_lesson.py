@@ -17,12 +17,9 @@ Example:
 """
 
 import argparse
-import os
 import re
-import sys
 from pathlib import Path
 from typing import Optional, Tuple
-
 
 SCHEMA_TEMPLATE = """# Lesson {number}: {title}
 
@@ -88,16 +85,15 @@ def find_repo_root(start_path: Optional[Path] = None) -> Path:
 
 def get_next_lesson_number(failure_lessons_dir: Path) -> int:
     """Scans Failure-lessons directory and returns the next sequential lesson number."""
-    max_num = 0
     pattern = re.compile(r"^(\d+)-.*\.md$")
+    numbers = []
     for item in failure_lessons_dir.iterdir():
-        if item.is_file():
-            match = pattern.match(item.name)
-            if match:
-                num = int(match.group(1))
-                if num > max_num:
-                    max_num = num
-    return max_num + 1
+        if not item.is_file():
+            continue
+        match = pattern.match(item.name)
+        if match:
+            numbers.append(int(match.group(1)))
+    return max(numbers, default=0) + 1
 
 
 def format_lesson_number(num: int) -> str:

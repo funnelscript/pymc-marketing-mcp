@@ -17,6 +17,57 @@ def _utc() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _infer_model_cadence_days(model: Any, date_col: str) -> float | None:
+    """Infer median training period spacing in days from model.idata.fit_data when available."""
+    import numpy as np
+    import pandas as pd
+
+    idata = getattr(model, "idata", None)
+    fit_data = getattr(idata, "fit_data", None) if idata is not None else None
+    if fit_data is None:
+        return None
+    coords = getattr(fit_data, "coords", None)
+    if coords is None or date_col not in coords:
+        return None
+    raw_dates = pd.to_datetime(coords[date_col].to_numpy(), errors="coerce")
+    unique_dates = pd.Series(raw_dates).dropna().drop_duplicates().sort_values()
+    if len(unique_dates) < 2:
+        return None
+    diffs = unique_dates.diff().dropna().dt.total_seconds() / 86400.0
+    pos = diffs[diffs > 0]
+    return float(np.median(pos)) if len(pos) > 0 else None
+
+
+def _validate_future_cadence(future_df: Any, *, model: Any, date_col: str, dims: list[str]) -> None:
+    """Reject non-contiguous future_periods cadence gaps that silently distort adstock carryover."""
+    expected_days = _infer_model_cadence_days(model, date_col)
+    groups = [future_df] if not dims else [grp for _, grp in future_df.groupby(dims, sort=False)]
+    for grp in groups:
+        dates = grp[date_col].drop_duplicates().sort_values()
+        if len(dates) < 2:
+            continue
+        diffs_days = (dates.diff().dropna().dt.total_seconds() / 86400.0).tolist()
+        if expected_days is not None:
+            bad = [d for d in diffs_days if abs(d - expected_days) > 1.5]
+            if bad:
+                raise DomainError(
+                    "INVALID_PREDICTION_INPUT",
+                    (
+                        f"future_periods has a cadence gap (expected ~{expected_days:g}-day intervals, "
+                        f"observed {bad[0]:g} days); PyMC-Marketing adstock requires contiguous periods."
+                    ),
+                    evidence={"expected_cadence_days": expected_days, "observed_gaps_days": diffs_days},
+                    next_action="Provide contiguous future_periods matching the model's training cadence (use zero spend for inactive periods).",
+                )
+        elif len(diffs_days) >= 2 and max(diffs_days) > min(diffs_days) * 1.5:
+            raise DomainError(
+                "INVALID_PREDICTION_INPUT",
+                "future_periods contains irregular cadence gaps; PyMC-Marketing adstock requires contiguous periods.",
+                evidence={"observed_gaps_days": diffs_days},
+                next_action="Provide contiguous future_periods at a uniform cadence (use zero spend for inactive periods).",
+            )
+
+
 class DecisionService:
     def __init__(self, metadata, modeling):
         self.metadata = metadata
@@ -129,15 +180,20 @@ class DecisionService:
 
         # Connect native LTTB compression and sparkline for AI client context efficiency
         from marketing_mcp.accelerators import compress_curve_lttb, generate_sparkline
-        channel_curves = result.get("channel_curves") or result.get("curves") or {}
-        for ch_name, ch_data in channel_curves.items():
+        channel_curves = result.get("channels") or result.get("channel_curves") or result.get("curves") or {}
+        for ch_data in channel_curves.values():
             if isinstance(ch_data, dict):
-                spends = ch_data.get("spend_grid")
+                original_spend = ch_data.get("original_spend_grid")
+                spends = original_spend or ch_data.get("spend_grid")
+                spend_units = (
+                    "original_channel" if original_spend else ch_data.get("spend_grid_units", "unspecified")
+                )
                 medians = ch_data.get("median_response")
-                if spends and medians and len(spends) > 30:
+                if spends and medians and len(spends) == len(medians) and len(spends) > 30:
                     down_x, down_y = compress_curve_lttb(spends, medians, max_points=30)
                     ch_data["transport_curve"] = {
                         "spend": down_x,
+                        "spend_units": spend_units,
                         "median_response": down_y,
                         "downsampled_points": len(down_x),
                         "algorithm": "lttb",
@@ -281,15 +337,22 @@ class DecisionService:
     def optimize(self, input, cancel_event: Any = None):
         self._raise_if_cancelled(cancel_event, "Optimization")
         model, record = self._approved(input.model_id)
+        constraints_dict = {
+            channel: constraint.model_dump(exclude_none=True)
+            for channel, constraint in input.constraints.items()
+        }
+        cell_constraints_list = [
+            constraint.model_dump(exclude_none=True) for constraint in input.cell_constraints
+        ]
+        from marketing_mcp.domain.decisions.allocation import build_budget_bounds
+
+        build_budget_bounds(model, input.budget, constraints_dict, cell_constraints_list)
         result = self.modeling.adapter_factory().optimize_budget(
             model,
             input.budget,
             input.planning_periods,
-            {
-                channel: constraint.model_dump(exclude_none=True)
-                for channel, constraint in input.constraints.items()
-            },
-            [constraint.model_dump(exclude_none=True) for constraint in input.cell_constraints],
+            constraints_dict,
+            cell_constraints_list,
         )
         self._raise_if_cancelled(cancel_event, "Optimization")
         if result.get("optimizer_success") is not True:
@@ -777,3 +840,98 @@ class DecisionService:
             "decision_gate": self._gate_payload(record),
             "provenance": prov,
         }
+
+    def predict(self, input) -> dict[str, Any]:
+        """Forecast target outcomes for future media/control schedules on an approved MMM."""
+        import numpy as np
+        import pandas as pd
+
+        model, record = self._approved(input.model_id, action="predict_mmm")
+        if not input.future_periods:
+            raise DomainError(
+                "INVALID_PREDICTION_INPUT",
+                "future_periods must contain at least one period",
+                next_action="Provide future media spend and control rows in future_periods.",
+            )
+        future_df = pd.DataFrame(input.future_periods)
+        cfg = record.config if isinstance(record.config, dict) else {}
+        date_col = getattr(model, "date_column", None) or cfg.get("date_column", "date")
+        channels = list(getattr(model, "channel_columns", None) or cfg.get("channel_columns") or [])
+        controls = list(getattr(model, "control_columns", None) or cfg.get("control_columns") or [])
+        dims = list(getattr(model, "dims", None) or cfg.get("dims") or [])
+        required = [date_col, *channels, *controls, *dims]
+        missing = [col for col in required if col not in future_df.columns]
+        if missing:
+            raise DomainError(
+                "INVALID_PREDICTION_INPUT",
+                f"future_periods is missing required model column(s): {', '.join(missing)}",
+                evidence={"missing_columns": missing, "required_columns": required},
+                next_action="Provide all required date, channel, control, and dimension columns in future_periods.",
+            )
+
+        parsed_dates = pd.to_datetime(future_df[date_col], errors="coerce")
+        if parsed_dates.isna().any():
+            raise DomainError(
+                "INVALID_PREDICTION_INPUT",
+                f"future_periods contains invalid date(s) in '{date_col}'",
+                evidence={"column": date_col, "invalid_count": int(parsed_dates.isna().sum())},
+                next_action="Use valid ISO-8601 dates (YYYY-MM-DD) in future_periods.",
+            )
+        future_df[date_col] = parsed_dates
+
+        key_cols = [date_col, *dims]
+        if future_df.duplicated(subset=key_cols).any():
+            raise DomainError(
+                "INVALID_PREDICTION_INPUT",
+                "future_periods contains duplicate date/dimension keys",
+                evidence={"key_columns": key_cols},
+                next_action="Provide at most one row per date and dimension combination.",
+            )
+
+        for ch in channels:
+            vals = pd.to_numeric(future_df[ch], errors="coerce")
+            if vals.isna().any() or not np.isfinite(vals).all():
+                raise DomainError(
+                    "INVALID_PREDICTION_INPUT",
+                    f"Channel '{ch}' in future_periods contains missing or non-finite values",
+                    evidence={"column": ch},
+                    next_action="Provide finite numeric spend values for all channels.",
+                )
+            if (vals < 0).any():
+                raise DomainError(
+                    "INVALID_PREDICTION_INPUT",
+                    f"Channel '{ch}' in future_periods contains negative spend",
+                    evidence={"column": ch, "negative_count": int((vals < 0).sum())},
+                    next_action="Channel spend in future_periods must be >= 0.",
+                )
+            future_df[ch] = vals
+
+        for ctrl in controls:
+            vals = pd.to_numeric(future_df[ctrl], errors="coerce")
+            if vals.isna().any() or not np.isfinite(vals).all():
+                raise DomainError(
+                    "INVALID_PREDICTION_INPUT",
+                    f"Control '{ctrl}' in future_periods contains missing or non-finite values",
+                    evidence={"column": ctrl},
+                    next_action="Provide finite numeric values for all control columns.",
+                )
+            future_df[ctrl] = vals
+
+        future_df = future_df.sort_values(by=key_cols).reset_index(drop=True)
+        _validate_future_cadence(future_df, model=model, date_col=date_col, dims=dims)
+        res = self.modeling.adapter_factory().predict_mmm(
+            model,
+            future_df,
+            hdi_prob=input.hdi_prob,
+            include_last_observations=input.include_last_observations,
+            random_seed=input.random_seed,
+        )
+        warnings = list((record.diagnostics or {}).get("warnings") or [])
+        warnings.append(
+            "Out-of-sample forecasts assume stationarity of fitted adstock, saturation, and control effects."
+        )
+        res["model_id"] = input.model_id
+        res["warnings"] = warnings
+        res["decision_gate"] = self._gate_payload(record)
+        res["provenance"] = self._provenance(input.model_id, record)
+        return res

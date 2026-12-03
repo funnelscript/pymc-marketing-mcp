@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 from typing import Any
 
 from marketing_mcp.app import Application
@@ -13,6 +14,7 @@ from marketing_mcp.jobs.operation_guard import (
     canonical_operation_identity,
 )
 from marketing_mcp.mcp.envelope import env
+from marketing_mcp.mcp.serialization import DEFAULT_MAX_ANSWER_CHARS, compact_json_dumps
 from marketing_mcp.schemas.models import (
     ArchiveModelInput,
     CalibrateMMMInput,
@@ -254,8 +256,8 @@ def register_mmm_tools(mcp, app: Application, context_provider: Any = None) -> N
         name="get_posterior_plots",
         description=(
             "Generate posterior visualization plots from a fitted and approved MMM. "
-            "Returns base64-encoded PNG/SVG images in the evidence envelope and caches "
-            "them as MCP resources at marketing://models/{model_id}/plots/{plot_type}. "
+            "Returns bounded plot metadata and authorized MCP resource URIs, including format "
+            "and SHA-256. Retrieve the image bytes from each returned URI. "
             "Supported plot types: saturation_curves, waterfall_decomposition, "
             "actual_vs_predicted, channel_contribution_share."
         ),
@@ -284,6 +286,7 @@ def register_mmm_tools(mcp, app: Application, context_provider: Any = None) -> N
                 config.model_id,
                 plot_types,
                 config.format,
+                include_data=False,
             )
             generated = [pt for pt, v in plots.items() if v.get("success")]
             failed = [pt for pt, v in plots.items() if not v.get("success")]
@@ -291,11 +294,43 @@ def register_mmm_tools(mcp, app: Application, context_provider: Any = None) -> N
                 {"code": "PLOT_FAILED", "plot_type": pt, "detail": plots[pt].get("error")}
                 for pt in failed
             ]
-            return env(
+            payload = env(
                 summary={"model_id": config.model_id, "generated": generated, "failed": failed},
                 evidence={"plots": plots},
                 warnings=warnings,
-                next_actions=["get_channel_contributions", "simulate_budget"],
+                next_actions=["export_artifact_to_sandbox", "get_channel_contributions", "simulate_budget"],
             )
+            inventory = getattr(mcp, "tool_inventory", None)
+            budget = inventory.config.max_answer_chars if inventory is not None else DEFAULT_MAX_ANSWER_CHARS
+
+            def fits() -> bool:
+                return budget <= 0 or len(compact_json_dumps(payload)) <= budget
+
+            if not fits():
+                raise DomainError(
+                    "RESOURCE_LIMIT_EXCEEDED",
+                    "Plot metadata exceeds the configured response budget.",
+                    next_action="Request fewer plots or increase the response budget.",
+                )
+            if config.include_inline:
+                for pt in generated:
+                    entry = payload["evidence"]["plots"][pt]
+                    encoded_size = 4 * ((entry["size_bytes"] + 2) // 3)
+                    # Estimate before reading the blob; then verify the complete serialized envelope.
+                    if budget <= 0 or len(compact_json_dumps(payload)) + encoded_size + 14 <= budget:
+                        cached = app.plots.get_cached_plot(config.model_id, pt, fmt=config.format)
+                        if cached is not None:
+                            entry["data_b64"] = base64.b64encode(cached).decode("ascii")
+                            if fits():
+                                continue
+                            entry.pop("data_b64")
+                    payload["warnings"].append({
+                        "code": "PLOT_INLINE_OMITTED",
+                        "plot_type": pt,
+                        "message": "Retrieve the plot using its resource URI or artifact URI.",
+                    })
+                    if not fits():
+                        payload["warnings"].pop()
+            return payload
         except DomainError as e:
             return e.to_dict()

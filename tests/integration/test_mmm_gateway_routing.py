@@ -183,7 +183,13 @@ async def test_submit_fit_mmm_job_tool_routes_to_platform(tmp_path):
     })
     csv_file = tmp_path / "data.csv"
     df.to_csv(csv_file, index=False)
-    reg = app.datasets.register_file(csv_file)
+    principal = Principal(
+        subject="test-user",
+        auth_type="api_key",
+        scopes=frozenset(["*"]),
+        tenant_id=str(org_id),
+    )
+    reg = app.datasets.register_file(csv_file, principal=principal)
 
     gateway_run_id = uuid4()
     gateway_job_id = uuid4()

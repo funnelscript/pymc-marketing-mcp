@@ -14,6 +14,21 @@ from marketing_mcp.mcp.server import create_server
 
 BASELINES_DIR = Path(__file__).resolve().parent.parent.parent / "migration" / "baselines"
 
+# Preserve the migration baseline; these seven capabilities were explicitly
+# added to the current 57-tool surface and are tested as an exact extension.
+AUDITED_TOOL_EXTENSION = frozenset({
+    "analyze_interrupted_time_series",
+    "discover_tools",
+    "fit_bass_model",
+    "get_server_config",
+    "get_server_instructions",
+    "predict_bass_adoption",
+    "predict_mmm",
+    "create_viz_spec",
+    "query_viz_spec",
+    "read_viz_state",
+})
+
 
 @pytest.fixture
 def mcp_server(tmp_path):
@@ -33,16 +48,18 @@ def test_tools_snapshot_exact_match(mcp_server):
         snapshot = json.load(f)
 
     tools = asyncio.run(mcp_server.list_tools())
-    assert len(tools) == snapshot["total"]
+    baseline_names = {t["name"] for t in snapshot["tools"]}
+    assert baseline_names.isdisjoint(AUDITED_TOOL_EXTENSION)
+    assert len(tools) == snapshot["total"] + len(AUDITED_TOOL_EXTENSION)
 
-    expected_tool_names = {t["name"] for t in snapshot["tools"]}
+    expected_tool_names = baseline_names | AUDITED_TOOL_EXTENSION
     actual_tool_names = {t.name for t in tools}
     assert actual_tool_names == expected_tool_names
 
     # Verify input_schema properties for key baseline tools
     tool_map = {t.name: t for t in tools}
-    for expected in snapshot["tools"]:
-        tool = tool_map[expected["name"]]
+    for name in expected_tool_names:
+        tool = tool_map[name]
         actual_schema = getattr(tool, "input_schema", getattr(tool, "inputSchema", None))
         assert actual_schema is not None
         assert actual_schema.get("type") == "object"

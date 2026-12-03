@@ -11,6 +11,7 @@ Phase 2 — v0.4.1
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 from dataclasses import asdict
 from pathlib import Path
@@ -134,6 +135,7 @@ class PlottingService:
                 content_type="image/png" if fmt == "png" else "image/svg+xml",
                 owner=record.get("owner") or "local",
                 tenant_id=record.get("tenant_id"),
+                acquire_lease=True,
             )
             refs = dict(record.get("plot_refs") or {})
             refs[f"{plot_type}.{fmt}"] = asdict(ref)
@@ -176,8 +178,10 @@ class PlottingService:
         model_id: str,
         plot_types: list[str],
         fmt: str = "png",
+        *,
+        include_data: bool = True,
     ) -> dict[str, Any]:
-        """Generate multiple plots and return a summary dict."""
+        """Generate plots, with optional inline bytes for legacy service callers."""
         results: dict[str, Any] = {}
         for pt in plot_types:
             try:
@@ -185,10 +189,19 @@ class PlottingService:
                 results[pt] = {
                     "success": True,
                     "size_bytes": len(img_bytes),
-                    "data_b64": base64.b64encode(img_bytes).decode("ascii"),
-                    "uri": f"marketing://models/{model_id}/plots/{pt}",
+                    "sha256": hashlib.sha256(img_bytes).hexdigest(),
+                    "format": fmt,
+                    "content_type": "image/png" if fmt == "png" else "image/svg+xml",
+                    "uri": f"marketing://models/{model_id}/plots/{pt}" + (".svg" if fmt == "svg" else ""),
                     "description": SUPPORTED_PLOT_TYPES.get(pt, ""),
                 }
+                if self.metadata is not None:
+                    record = self.metadata.get_model(model_id)
+                    raw_ref = (record.get("plot_refs") or {}).get(f"{pt}.{fmt}")
+                    if raw_ref is not None:
+                        results[pt]["artifact_uri"] = raw_ref["uri"]
+                if include_data:
+                    results[pt]["data_b64"] = base64.b64encode(img_bytes).decode("ascii")
             except DomainError as e:
                 results[pt] = {
                     "success": False,

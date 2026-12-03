@@ -1,0 +1,142 @@
+{
+  "generator_version": "1.0.0",
+  "seed": 20261202,
+  "files": {
+    "mmm_base_110w.csv": "fefd678a63318d4100a6e84e3b68e495a978b791ca41ddc267579ce8621b91a6",
+    "mut_bad_date.csv": "251604272daa0ab85c86cb138491e815565ed56fa58b724cbcd88b7779b6380b",
+    "mut_duplicate_date.csv": "08c0e6addb0458ef9e2e2832a0c935d544673d1e813289f9b7ee02c583afcacb",
+    "mut_shuffled_date.csv": "2b557f8db28d9d6b10645ff25472b80a7b2f0827c99c13822675cf2ba48640b5",
+    "mut_missing_date.csv": "c11161164f38d1459f5441c0d6726ff454dbba64547b8f64e3671dc295b519e8",
+    "mut_negative_spend.csv": "2ef5afd8fde8d8c90b5f08e1018015eac41b51373fc2a20a27ebdd86fb5cb7b5",
+    "mut_currency_string.csv": "20fd698c4f949daf2f857168df55ad4c5fdd7798aaf76b574d46d1148dcf3604",
+    "mut_missing_target.csv": "d92b3891ea3d45e6dc09052e885fe14d64b81aa81011594e68faa771a73e8596",
+    "mut_unknown_control_text.csv": "5c579a3a6ca89a94e2f748c4bb1d5d6a8e766fbfc3c47b865fdf01291f5754f8",
+    "mut_outlier_1e12.csv": "6428fa35a99a3f507157b578a22df4fd1fc5c037129f14e17172deea3f28baf6",
+    "mut_nan_inf.csv": "55aaeb890b509c22ddb220ec69cdd0cd59772edaf28460ce337d81a16edb4b3e",
+    "mut_constant_target_spend.csv": "9a922b9d371035b6e78e55307b3473e440feb52ae43c9749a07e8a304e8bdfe1",
+    "mut_collinear_channels.csv": "463cb828d2d341790806db144397f55f651746e4ac240a0177c7c795e9e0f843",
+    "mut_short_51w.csv": "191e9737c1e873d7c516be62b85fa4e5d7fc08f443c3da4f042f8e063f00fef1",
+    "mut_incomplete_eg_sa_panel.csv": "d0aa50dd55347cfccc75c9980210d40c9e8d675b9b1be298bb1a90ea1791d632",
+    "mut_missing_media.csv": "436eb62e067eb46ea32346938280bf837d98871610a054a2ab184efcbf1b7d42",
+    "mut_duplicate_headers.csv": "5a1f084b7112e85cbf56e2cc4bb913bb0e24331e47c55c4cc44488624fec6115",
+    "mut_normalized_channel_collision.csv": "393a091e330f79d8e8ceec6c6b2038d6cce9c799bafcc7a0b417ad400136490d",
+    "mut_bom_unicode.csv": "44aa1d16e3cbc9f562f9fa00e871038b14c452022febd8e01acd12a264d11d1b",
+    "long_form_repro.csv": "5a3451b98df8a8b70f0413f2afe0873349b69d0e0736350c7bdfcd6ac3341592",
+    "long_form_zero_denom.csv": "7cbaeeb225791ebb235be682a6b639cd91d6dfd2d9ea413f5216f3ae4461eb81",
+    "mut_malformed.csv": "93d9307d1e60c77f7fce9538acf14e52db3bbd05ab22d8255e5be7db891eff21",
+    "rfm_invalid.csv": "aa6bca284e3816aa52662c0296417e1622c9d69c3572226fc78db7c68c481525",
+    "its_repro_pos200.csv": "e124743749ff7970760f9ed67b397b5754ac0d0eae41267f9527613c2744d67c",
+    "its_repro_null.csv": "2b95560dbcff10947df9ff9ba3a9d28f499e65439dcd020758c7aa8bd2749197",
+    "its_repro_neg200.csv": "64a4334594d1caeb568fb5c7c023e7bc2de1b08bf02ad0d6aff2cba1655649bd",
+    "bass_repro.csv": "679015e132dad2780a036ebf1c84a07c1fe68b5b6539ba5e8050e210f086a92e"
+  },
+  "cases": [
+    {
+      "id": "QA-001/014",
+      "fixture": "mut_unknown_control_text.csv",
+      "expected_invariants": [
+        "nonnumeric control 'bad' must fail validation and fit admission"
+      ],
+      "expected_error_or_value": "NON_NUMERIC_CONTROL / validation blocked"
+    },
+    {
+      "id": "QA-002/015",
+      "fixture": "long_form_repro.csv",
+      "expected_invariants": [
+        "daily 2025-01-01 spend=350, revenue=750, clicks=75, impressions=4500",
+        "CTR=75/4500=0.0166666667, ROAS=750/350=2.1428571429",
+        "CTR/ROAS metadata must not say SUM"
+      ],
+      "expected_error_or_value": {
+        "ctr_day1": 0.016666666666666666,
+        "roas_day1": 2.142857142857143,
+        "total_spend": 450
+      }
+    },
+    {
+      "id": "QA-003",
+      "fixture": "long_form_repro.csv",
+      "expected_invariants": [
+        "W-MON request either rejects incompatible frequency with no child dataset or bins sum to 450",
+        "no empty successful dataset"
+      ],
+      "expected_error_or_value": "reject or sum(spend)==450"
+    },
+    {
+      "id": "QA-004",
+      "fixture": "mmm_base_110w.csv",
+      "expected_invariants": [
+        "predict_mmm with spend=-500 must reject before predictive call"
+      ],
+      "expected_error_or_value": "INVALID_PREDICTION_INPUT / non-INTERNAL error"
+    },
+    {
+      "id": "QA-005",
+      "fixture": "mmm_base_110w.csv",
+      "expected_invariants": [
+        "optimize_budget with total=100, min=200 must return typed domain error, not INTERNAL"
+      ],
+      "expected_error_or_value": "INVALID_BUDGET"
+    },
+    {
+      "id": "QA-006",
+      "fixture": "mmm_base_110w.csv",
+      "expected_invariants": [
+        "predict_mmm must return original-scale units (thousands), not ~0.71564"
+      ],
+      "expected_error_or_value": "original scale > 1000 with scale metadata"
+    },
+    {
+      "id": "QA-007/008",
+      "fixture": "its_repro_pos200.csv",
+      "expected_invariants": [
+        "ITS positive increment ~200, cumulative ~4000",
+        "MAP fit must not report degenerate bounds labeled HDI or unconditional approved"
+      ],
+      "expected_error_or_value": {
+        "increment": 200,
+        "cumulative": 4000
+      }
+    },
+    {
+      "id": "QA-009",
+      "fixture": "mmm_base_110w.csv",
+      "expected_invariants": [
+        "get_posterior_plots response must stay within serialized budget"
+      ],
+      "expected_error_or_value": "resource URI or bounded response <= 120000 chars"
+    },
+    {
+      "id": "QA-010",
+      "fixture": "mmm_base_110w.csv",
+      "expected_invariants": [
+        "compare_models must reject duplicate model IDs consistently with select_best_model"
+      ],
+      "expected_error_or_value": "INVALID_COMPARISON_INPUT / validation error"
+    },
+    {
+      "id": "QA-011",
+      "fixture": "bass_repro.csv",
+      "expected_invariants": [
+        "bad Bass/ITS inputs must return typed error, not INTERNAL"
+      ],
+      "expected_error_or_value": "typed DomainError"
+    },
+    {
+      "id": "QA-012",
+      "fixture": "mmm_base_110w.csv",
+      "expected_invariants": [
+        "resume_job on completed job must return INVALID_STATE, not INTERNAL"
+      ],
+      "expected_error_or_value": "INVALID_STATE"
+    },
+    {
+      "id": "QA-013",
+      "fixture": "mmm_base_110w.csv",
+      "expected_invariants": [
+        "calibrate_mmm with unknown channel must fail with explicit channel error before backend call"
+      ],
+      "expected_error_or_value": "INVALID_COLUMN / typed validation error"
+    }
+  ]
+}

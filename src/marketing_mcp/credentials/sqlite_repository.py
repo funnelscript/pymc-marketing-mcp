@@ -7,6 +7,7 @@ import sqlite3
 import threading
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from marketing_mcp.credentials.models import CredentialAuditRecord, CredentialRecord
 from marketing_mcp.credentials.repository import CredentialRepository
@@ -15,12 +16,15 @@ from marketing_mcp.credentials.repository import CredentialRepository
 class SQLiteCredentialRepository(CredentialRepository):
     """Thread-safe SQLite storage for credentials and audit events."""
 
-    def __init__(self, db_path: str | Path):
-        self.db_path = str(db_path)
+    def __init__(self, db_path: str | Path | Any):
+        self._external_conn = db_path if hasattr(db_path, "execute") else None
+        self.db_path = "" if self._external_conn is not None else str(db_path)
         self._local = threading.local()
         self._init_schema()
 
-    def _get_conn(self) -> sqlite3.Connection:
+    def _get_conn(self) -> Any:
+        if self._external_conn is not None:
+            return self._external_conn
         if not hasattr(self._local, "conn") or self._local.conn is None:
             conn = sqlite3.connect(self.db_path, timeout=30.0, check_same_thread=False)
             conn.row_factory = sqlite3.Row
@@ -30,13 +34,16 @@ class SQLiteCredentialRepository(CredentialRepository):
         return self._local.conn
 
     def close(self) -> None:
+        if self._external_conn is not None:
+            return
         connection = getattr(self._local, "conn", None)
         if connection is not None:
             connection.close()
             self._local.conn = None
 
     def _init_schema(self) -> None:
-        Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
+        if self._external_conn is None:
+            Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         conn = self._get_conn()
         with conn:
             conn.execute(

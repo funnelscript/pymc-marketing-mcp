@@ -56,6 +56,12 @@ def build_persistence(settings: Settings) -> PersistenceBackend:
                 next_action="Configure the approved shared SQL adapter and URL",
             )
         return SQLitePersistenceBackend(settings.metadata_db)
+    if settings.persistence_backend == "shared-sql":
+        if not settings.shared_sql_url:
+            raise DomainError("CONFIG_INVALID", "shared-sql persistence requires shared_sql_url")
+        from marketing_mcp.storage.postgres_backend import PostgresPersistenceBackend
+
+        return PostgresPersistenceBackend(settings.shared_sql_url)
     raise DomainError(
         "DEPENDENCY_UNAVAILABLE",
         "The shared SQL adapter is not configured in this build",

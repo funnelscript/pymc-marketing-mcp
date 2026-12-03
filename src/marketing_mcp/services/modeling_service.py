@@ -58,6 +58,7 @@ class ModelingService:
                 content_type="application/x-netcdf",
                 owner=owner,
                 tenant_id=tenant_id,
+                acquire_lease=True,
             )
 
     def fit(self, input: FitMMMInput, principal: Any = None, cancel_event: Any = None) -> ModelRecord:
@@ -151,18 +152,27 @@ class ModelingService:
             self.metadata.put_model(rec.model_dump())
             raise
         except Exception as e:
+            is_infra = isinstance(e, (RuntimeError, OSError, MemoryError))
+            err_code = "INFRASTRUCTURE_ERROR" if is_infra else "MODEL_FIT_FAILED"
+            suggested_action = (
+                "Retry the job or check worker/container runtime health (multiprocessing, filelock, memory); "
+                "do not alter model priors or dataset for a runtime failure."
+                if is_infra
+                else "Inspect sampling parameters, priors, and dimensions."
+            )
             rec.status = "failed"
             rec.failure = {
-                "code": "MODEL_FIT_FAILED",
+                "code": err_code,
                 "message": str(e)[:1000],
                 "type": type(e).__name__,
             }
             rec.updated_at = _utc()
             self.metadata.put_model(rec.model_dump())
             raise DomainError(
-                "MODEL_FIT_FAILED",
-                "PyMC-Marketing model fitting failed",
-                evidence=rec.failure,
+                err_code,
+                f"PyMC-Marketing model fitting failed ({type(e).__name__})",
+                evidence={"code": err_code, "error_type": type(e).__name__},
+                next_action=suggested_action,
             ) from e
 
         self.metadata.put_model(rec.model_dump())
@@ -175,7 +185,6 @@ class ModelingService:
                 "MODEL_NOT_READY",
                 f"Model {input.model_id} must be completed before calibration (current: {base_record.status})",
             )
-        df_base = self.datasets.load(base_record.dataset_id)
 
         all_tests = list(input.lift_tests)
         if input.experiment_ids:
@@ -184,6 +193,19 @@ class ModelingService:
             t_id = principal.tenant_id if principal is not None else getattr(base_record, "tenant_id", None)
             resolved_tests = exp_service.resolve_for_calibration(input.experiment_ids, tenant_id=t_id)
             all_tests.extend(resolved_tests)
+
+        base_channels = list((base_record.config or {}).get("channel_columns") or [])
+        if base_channels:
+            unknown_channels = sorted({t.channel for t in all_tests if t.channel not in base_channels})
+            if unknown_channels:
+                raise DomainError(
+                    "INVALID_COLUMN",
+                    f"Lift test channel(s) {unknown_channels} do not exist in base model '{input.model_id}'",
+                    evidence={"unknown_channels": unknown_channels, "known_channels": base_channels},
+                    next_action="Use channel names present in the base model's channel_columns.",
+                )
+
+        df_base = self.datasets.load(base_record.dataset_id)
 
         lift_records = []
         for test in all_tests:
@@ -270,6 +292,13 @@ class ModelingService:
         return rec
 
     def compare_models(self, model_ids: list[str]) -> dict[str, Any]:
+        if len(set(model_ids)) != len(model_ids):
+            raise DomainError(
+                "INVALID_COMPARISON_INPUT",
+                "Duplicate model IDs are not allowed in compare_models",
+                evidence={"model_ids": model_ids},
+                next_action="Provide distinct model IDs to compare.",
+            )
         records = [self.status(mid) for mid in model_ids]
         comparisons = []
         for rec in records:

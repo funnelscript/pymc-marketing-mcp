@@ -80,6 +80,7 @@ async def test_inspect_and_validate_do_not_suggest_phantom_repair_dataset():
     )
 
     mock_mcp = MagicMock()
+    mock_mcp.tool_inventory = None
     tool_funcs = {}
 
     def mock_tool(name=None, description=None):
@@ -224,7 +225,10 @@ def test_optimize_budget_surfaces_channel_identifiability_warnings():
         "channel_columns": ["google_spend", "meta_spend"],
     }
     mock_modeling.status.return_value = rec
-    mock_modeling.load_model.return_value = (MagicMock(), rec)
+    model = MagicMock()
+    model.channel_columns = ["google_spend", "meta_spend"]
+    model.dims = ()
+    mock_modeling.load_model.return_value = (model, rec)
 
     # Dataset validation returned a LONG_ZERO_SPEND_RUN finding for google_spend
     mock_modeling.datasets.validate.return_value = DatasetValidationResult(

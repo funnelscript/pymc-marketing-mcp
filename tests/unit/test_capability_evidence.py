@@ -47,10 +47,64 @@ def test_every_tool_declares_the_delegate_its_handler_calls():
         if handler is None:
             problems.append(f"{capability.name}: no handler named after the tool in server.py")
             continue
-        expected = f"app.{capability.delegates_to}("
+        # A module function is an equally valid delegate; do not invent an
+        # Application method merely to satisfy this guard.
+        delegate = capability.delegates_to
+        expected = (
+            f"{delegate.removeprefix('mcp.')}("
+            if delegate.startswith("mcp.")
+            else f"app.{delegate}("
+        )
         if expected not in handler:
             problems.append(f"{capability.name}: handler does not call {expected}")
     assert not problems, "capability delegate drift:\n" + "\n".join(problems)
+
+
+def _test_calls_tool(source: str, test_id: str, tool_name: str) -> bool:
+    """Accept a real MCP invocation in the referenced test, not a name in prose.
+
+    Only direct call_tool calls and same-file forwarding helpers whose body
+    calls call_tool with the corresponding formal argument qualify.
+    """
+    tree = ast.parse(source)
+    function_name = test_id.split("::")[-1].split("[", 1)[0]
+    definitions = {
+        node.name: node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+    test = definitions.get(function_name)
+    if test is None:
+        return False
+
+    def literal_tool(arg):
+        return isinstance(arg, ast.Constant) and arg.value == tool_name
+
+    for call in ast.walk(test):
+        if not isinstance(call, ast.Call):
+            continue
+        if isinstance(call.func, ast.Attribute) and call.func.attr == "call_tool":
+            if call.args and literal_tool(call.args[0]):
+                return True
+            if any(kw.arg == "name" and literal_tool(kw.value) for kw in call.keywords):
+                return True
+        if not isinstance(call.func, ast.Name) or call.func.id not in definitions:
+            continue
+        helper = definitions[call.func.id]
+        params = [arg.arg for arg in helper.args.posonlyargs + helper.args.args]
+        for forwarded in ast.walk(helper):
+            if (
+                isinstance(forwarded, ast.Call)
+                and isinstance(forwarded.func, ast.Attribute)
+                and forwarded.func.attr == "call_tool"
+                and forwarded.args
+                and isinstance(forwarded.args[0], ast.Name)
+                and forwarded.args[0].id in params
+            ):
+                index = params.index(forwarded.args[0].id)
+                if index < len(call.args) and literal_tool(call.args[index]):
+                    return True
+    return False
 
 
 def test_stable_capability_evidence_exercises_its_delegate():
@@ -68,7 +122,8 @@ def test_stable_capability_evidence_exercises_its_delegate():
             if not test_file.exists():
                 problems.append(f"{capability.name}: evidence file {test_file} is missing")
                 continue
-            if f".{method}(" in test_file.read_text(encoding="utf-8"):
+            source = test_file.read_text(encoding="utf-8")
+            if f".{method}(" in source or _test_calls_tool(source, test_id, capability.name):
                 exercised = True
         if not exercised:
             problems.append(

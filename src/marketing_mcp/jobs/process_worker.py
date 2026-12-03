@@ -81,6 +81,7 @@ class ProcessJobWorker:
                 except Exception:
                     logger.exception("Lease heartbeat failed for job %s", job.job_id)
                     lost.set()
+                    cancel_event.set()
                     return
                 if not renewed:
                     current = heartbeat_repository.get_job(job.job_id)
@@ -88,6 +89,7 @@ class ProcessJobWorker:
                         cancel_event.set()
                     else:
                         lost.set()
+                        cancel_event.set()
                     return
 
         thread = Thread(target=heartbeat, name=f"heartbeat-{job.job_id}", daemon=True)
@@ -156,6 +158,9 @@ class ProcessJobWorker:
                 result = handler(job)
         except Exception as exc:
             self._stop_heartbeat(stop, heartbeat)
+            if lease_lost.is_set():
+                logger.warning("Worker result discarded for %s after lease loss", job.job_id)
+                return True
             logger.exception("Worker execution failed for job %s", job.job_id)
             try:
                 current = self.repository.get_job(job.job_id)
@@ -166,7 +171,7 @@ class ProcessJobWorker:
                 )
                 if is_cancelled:
                     self._finish(job, JobStatus.CANCELLED)
-                elif not lease_lost.is_set():
+                else:
                     self._finish(
                         job,
                         JobStatus.FAILED,

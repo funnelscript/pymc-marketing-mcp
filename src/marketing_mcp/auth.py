@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import secrets
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -59,6 +61,7 @@ def create_jwt_token(
         "iss": issuer,
         "aud": audience,
         "scopes": scopes or ["*"],
+        "jti": secrets.token_hex(12),
     }
     if tenant_id is not None:
         payload["tenant_id"] = tenant_id
@@ -112,28 +115,78 @@ class APIKeyValidator:
         return None
 
 
+class TokenRevocationStore:
+    """Thread-safe, bounded, TTL-pruned store for revoked JWTs (RFC 7009)."""
+
+    def __init__(self, max_entries: int = 4096) -> None:
+        self._max_entries = max(1, max_entries)
+        self._revoked: dict[str, int] = {}
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def key_for(token: str, jti: str | None = None) -> str:
+        if jti:
+            return f"jti:{jti}"
+        return f"tok:{hashlib.sha256(token.encode('utf-8')).hexdigest()}"
+
+    def _prune_expired(self, now: int) -> None:
+        expired = [k for k, exp in self._revoked.items() if exp > 0 and exp < now]
+        for k in expired:
+            del self._revoked[k]
+
+    def revoke(self, token: str, *, jti: str | None = None, exp: int = 0) -> None:
+        now = int(time.time())
+        key = self.key_for(token, jti)
+        with self._lock:
+            self._prune_expired(now)
+            if len(self._revoked) >= self._max_entries:
+                oldest = next(iter(self._revoked))
+                del self._revoked[oldest]
+            self._revoked[key] = exp
+
+    def is_revoked(self, token: str, *, jti: str | None = None) -> bool:
+        now = int(time.time())
+        key = self.key_for(token, jti)
+        tok_key = self.key_for(token, None)
+        with self._lock:
+            self._prune_expired(now)
+            return key in self._revoked or tok_key in self._revoked
+
+
+GLOBAL_REVOCATION_STORE = TokenRevocationStore()
+
+
 class JWTValidator:
     def __init__(
         self,
         secret: str | None = None,
         issuer: str = "pymc-marketing-mcp",
         audience: str = "mcp-clients",
+        revocation_store: TokenRevocationStore | None = None,
     ):
         self.secret = secret
         self.issuer = issuer
         self.audience = audience
+        self.revocation_store = revocation_store or GLOBAL_REVOCATION_STORE
 
     def validate(self, token: str) -> AuthContext | None:
         if not self.secret or not token:
             return None
+        stripped = token.strip()
         try:
             payload = jwt.decode(
-                token.strip(),
+                stripped,
                 self.secret,
                 algorithms=["HS256"],
                 issuer=self.issuer,
                 audience=self.audience,
             )
+            jti = payload.get("jti")
+            if self.revocation_store.is_revoked(stripped, jti=str(jti) if jti else None):
+                return AuthContext(
+                    authenticated=False,
+                    error_message="Token has been revoked",
+                )
             return AuthContext(
                 authenticated=True,
                 client_id=payload.get("sub", "jwt-client"),
@@ -276,16 +329,40 @@ class MCPAuthMiddleware(BaseHTTPMiddleware):
     def __init__(self, app, auth_manager: AuthManager, public_paths: set[str] | None = None):
         super().__init__(app)
         self.auth_manager = auth_manager
-        self.public_paths = public_paths or {"/health", "/", "/openapi.json", "/.well-known/mcp.json"}
+        self.public_paths = public_paths or {
+            "/health",
+            "/",
+            "/openapi.json",
+            "/.well-known/mcp.json",
+            "/.well-known/oauth-authorization-server",
+            "/.well-known/oauth-protected-resource",
+            "/.well-known/oauth-protected-resource/mcp",
+            "/register",
+            "/oauth/authorize",
+            "/oauth/supabase/start",
+            "/oauth/supabase/callback",
+            "/oauth/token",
+            "/oauth/revoke",
+            "/oauth/introspect",
+            "/admin-api/login",
+            "/api/member/login",
+            "/api/member/register",
+            "/api/member/supabase-exchange",
+            "/api/member/mcp-config",
+        }
 
     async def dispatch(self, request: Request, call_next) -> Response:
-        # 1. Allow health checks, dashboard static assets, and the exact public endpoints.
+        # 1. Allow health checks, dashboard static assets, SPA routes, and exact public endpoints.
         # Matching on file extensions is deliberately avoided: any protected route whose
         # path happens to end in ".json" would otherwise skip authentication.
         path = request.url.path
         if (
             path in self.public_paths
             or path.startswith(("/health/", "/assets/"))
+            or (
+                request.method == "GET"
+                and (path == "/admin" or path.startswith("/admin/") or path == "/users" or path.startswith("/users/"))
+            )
         ):
             return await call_next(request)
 

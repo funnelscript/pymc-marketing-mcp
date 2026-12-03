@@ -255,6 +255,18 @@ async def test_full_analyst_journey_e2e(app_env):
     curves_resp = await _call(server, "get_response_curves", {"model_id": model_id})
     assert "summary" in curves_resp
 
+    plots_resp = await _call(
+        server,
+        "get_posterior_plots",
+        {"config": {"model_id": model_id, "plot_types": ["channel_contribution_share"]}},
+    )
+    assert "summary" in plots_resp
+    assert "channel_contribution_share" in plots_resp["summary"]["generated"]
+
+    meas_resp = await _call(server, "recommend_next_measurement", {"model_id": model_id})
+    assert "summary" in meas_resp
+    assert len(meas_resp["summary"]["recommendations"]) >= 1
+
     # -------------------------------------------------------------------------
     # 11. Decision Gate: incremental ROAS — now allowed on approved model
     # -------------------------------------------------------------------------

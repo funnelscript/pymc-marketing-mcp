@@ -123,3 +123,49 @@ def test_adversarial_tenant_isolation_jobs_and_recovery(multi_tenant_harness):
     res_idemp = _call(server, "recover_execution_state", {"job_id_or_key": "idemp_alice_999"}, ctx_b)
     assert res_idemp.get("is_error") is True or res_idemp.get("code") == "JOB_NOT_FOUND" or "error" in res_idemp
     assert "tenant_a" not in json.dumps(res_idemp)
+
+
+def test_submit_fit_rejects_foreign_dataset_before_validation(multi_tenant_harness, monkeypatch):
+    server, app, p_a, p_b, _ = multi_tenant_harness
+    ds = app.datasets.register_bytes(
+        b"date,sales,google_spend\n2026-01-01,100,50\n",
+        filename="private.csv", principal=p_a,
+    )
+    calls = []
+    original = app.datasets.validate
+
+    def track_validation(*args, **kwargs):
+        calls.append(True)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(app.datasets, "validate", track_validation)
+    p_b = p_b.model_copy(update={"scopes": p_b.scopes | {"marketing:model"}})
+    result = _call(server, "submit_fit_mmm_job", {"config": {
+        "dataset_id": ds.dataset_id, "date_column": "date", "target_column": "sales",
+        "channel_columns": ["google_spend"],
+    }}, ExecutionContext(principal=p_b))
+    assert result["error"]["code"] in {"DATASET_NOT_FOUND", "AUTH_FORBIDDEN"}
+    assert calls == []
+    assert "tenant_a" not in json.dumps(result)
+
+
+def test_remote_principal_cannot_ingest_shared_server_inbox_path(multi_tenant_harness):
+    server, app, _, p_b, _ = multi_tenant_harness
+    secret_file = app.settings.ingest_dir / "operator_secret.csv"
+    secret_file.write_text("date,sales,meta\n2026-01-01,100,50\n")
+    p_b = p_b.model_copy(update={"scopes": p_b.scopes | {"marketing:model"}})
+    result = _call(server, "register_dataset", {"path": "operator_secret.csv"}, ExecutionContext(principal=p_b))
+    assert result["error"]["code"] == "AUTH_FORBIDDEN"
+    assert "operator_secret" not in json.dumps(result)
+
+
+def test_remote_principal_ssrf_url_ingestion_blocked(multi_tenant_harness):
+    server, _, _, p_b, _ = multi_tenant_harness
+    p_b = p_b.model_copy(update={"scopes": p_b.scopes | {"marketing:model"}})
+    result = _call(
+        server,
+        "register_dataset",
+        {"url": "http://127.0.0.1:8080/internal_secret.csv"},
+        ExecutionContext(principal=p_b),
+    )
+    assert result["error"]["code"] == "SSRF_DETECTED"
